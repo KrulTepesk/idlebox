@@ -1,13 +1,13 @@
 {
-  "versao": "0.4.0",
-  "novidades": "Primeira versão pública. Agora o app se atualiza sozinho: procura versão nova a cada 1 hora e instala com um clique.",
+  "versao": "0.4.1",
+  "novidades": "Todas as contas agora dividem um único navegador: no Gerenciador de Tarefas aparece um grupo só, em vez de um por conta, e o app gasta menos memória. Atenção: depois de atualizar, é preciso entrar de novo na conta de cada jogo (uma vez só).",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.4.0/IdleBox.exe",
-    "sha256": "0f0afc8fc877f3dc87dd1f93cce3f8319a5a5c156ef4d10758d8d427e9d26b09"
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.4.1/IdleBox.exe",
+    "sha256": "56e20ea2a0820ef3150dbe7b03cc16b7c6646b4d513198d3ce7b8c1345e10e12"
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.4.0/IdleBox.apk",
-    "sha256": "2ef3a000bfcc1f68912ce67eda9c75e8809bd5f69c51cfa181a1373796a8ea35",
-    "versionCode": 400
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.4.1/IdleBox.apk",
+    "sha256": "c719641fd2bcd29e18e49ec9d53533ce7fad9b2690f8f1be9adb3d9b626794e5",
+    "versionCode": 401
   }
 }
