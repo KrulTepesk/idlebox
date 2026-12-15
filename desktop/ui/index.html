@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Krul Idle</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12z"/><path d="M12 7.5 16.5 12 12 16.5 7.5 12z" class="inner"/></svg></div>
+        <div class="brand-text"><b>Krul Idle</b><small>navegador de idle</small></div>
+        <button class="icon-btn collapse" id="btnCollapse" title="Recolher barra"></button>
+      </div>
+
+      <div id="games" class="games"></div>
+
+      <button id="btnAddGame" class="add-game"></button>
+
+      <div class="spacer"></div>
+
+      <div class="settings">
+        <button id="btnSettings" class="toggle" title="Configurações"></button>
+        <label class="toggle" title="Contas fora da tela param de desenhar e usam menos memória. O jogo continua rodando.">
+          <span class="t-ico" data-ico="leaf"></span><span class="t-txt">Modo econômico</span>
+          <input type="checkbox" id="setEco" class="switch">
+        </label>
+        <label class="toggle" title="Bloqueia anúncios e rastreadores. Vale quando a conta ligar de novo.">
+          <span class="t-ico" data-ico="shield"></span><span class="t-txt">Bloquear anúncios</span>
+          <input type="checkbox" id="setAds" class="switch">
+        </label>
+        <label class="toggle">
+          <span class="t-ico" data-ico="volumeX"></span><span class="t-txt">Silenciar tudo</span>
+          <input type="checkbox" id="setMute" class="switch">
+        </label>
+      </div>
+    </aside>
+
+    <main>
+      <header id="topbar">
+        <div id="crumb"></div>
+        <button id="btnUpdate" class="upd" hidden></button>
+        <div class="stats">
+          <div class="stat"><span data-ico="layers"></span><b id="stAcc">0</b><small>ligadas</small></div>
+          <div class="stat"><span data-ico="memory"></span><b id="stMem">—</b><small>memória</small></div>
+          <div class="stat"><span data-ico="cpu"></span><b id="stCpu">—</b><small>CPU</small></div>
+        </div>
+        <div class="seg" id="layoutSeg">
+          <button data-layout="auto" title="Automático"><span data-ico="grid"></span></button>
+          <button data-layout="1" title="1 coluna">1</button>
+          <button data-layout="2" title="2 colunas">2</button>
+          <button data-layout="3" title="3 colunas">3</button>
+          <button data-layout="4" title="4 colunas">4</button>
+          <span class="seg-sep"></span>
+          <button data-layout="resumo" title="Resumo do dia" class="seg-txt"><span data-ico="chart"></span>Resumo</button>
+        </div>
+      </header>
+      <section id="grid"></section>
+    </main>
+
+    <aside id="details"></aside>
+  </div>
+
+  <div id="toasts"></div>
+
+  <div id="modal" class="hidden">
+    <form id="modalForm">
+      <h3 id="modalTitle"></h3>
+      <div id="modalFields"></div>
+      <div class="modal-actions">
+        <button type="button" id="modalDanger" class="btn danger" hidden></button>
+        <span class="grow"></span>
+        <button type="button" id="modalCancel" class="btn ghost">Cancelar</button>
+        <button type="submit" class="btn primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

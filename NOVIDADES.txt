@@ -1,0 +1,1 @@
+Primeira versão pública. Agora o app se atualiza sozinho: procura versão nova a cada 1 hora e instala com um clique.

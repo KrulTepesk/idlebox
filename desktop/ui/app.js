@@ -1,0 +1,1075 @@
+'use strict';
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const app = $('#app');
+const grid = $('#grid');
+
+const DEFAULT_CFG = {
+  games: [], accounts: [],
+  settings: {
+    layout: 'auto', blockAds: true, muteAll: false, eco: false, collapsed: false, closeToTray: true,
+    watch: true, watchSec: 30,
+    // só textos da página de erro do navegador: frases como "desconectado" podem aparecer no chat do jogo
+    dropWords: "não é possível acessar esta página, can't reach this page, err_internet_disconnected, err_connection_, err_name_not_resolved, err_network_changed",
+    alerts: { windows: true, eachDrop: false, discord: '', telegramToken: '', telegramChat: '' },
+  },
+};
+
+// Atalhos do "Adicionar jogo" (dá pra colocar qualquer site)
+const CATALOG = [
+  { name: 'Ashensfall', url: 'https://ashensfall.com' },
+  { name: 'Cookie Clicker', url: 'https://orteil.dashnet.org/cookieclicker/' },
+  { name: 'Idle Pixel', url: 'https://idle-pixel.com' },
+  { name: 'Kittens Game', url: 'https://kittensgame.com/web/' },
+  { name: 'Trimps', url: 'https://trimps.github.io' },
+  { name: 'Paperclips', url: 'https://www.decisionproblem.com/paperclips/' },
+];
+
+let cfg;
+let selectedId = null;
+let focusId = null;
+let view = 'grade'; // 'grade' | 'resumo'
+let modalOpen = false;
+let totals = { mem: 0, cpu: 0 };
+const rt = {}; // estado em tempo real de cada conta
+
+// ---------- utilidades ----------
+const uid = (p) => p + Math.random().toString(36).slice(2, 8);
+const fmtMB = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(1).replace('.', ',') + ' GB' : Math.round(mb) + ' MB');
+const fmtPct = (v) => v.toFixed(1).replace('.', ',') + '%';
+const hhmm = (d = new Date()) => d.toTimeString().slice(0, 5);
+const today = () => new Date().toISOString().slice(0, 10);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function fmtDur(ms) {
+  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h} h ${m} min` : m ? `${m} min` : `${s % 60} s`;
+}
+function normUrl(u) {
+  u = u.trim();
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  new URL(u);
+  return u;
+}
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const initials = (name) => (name.match(/\d+$/)?.[0] || name.replace(/\s+/g, '').slice(0, 2)).toUpperCase();
+function fav(url, name, cls = '') {
+  const h = hostOf(url);
+  const letter = esc((name || h || '?')[0].toUpperCase());
+  return `<span class="fav ${cls}" data-letter="${letter}">${h ? `<img src="https://icons.duckduckgo.com/ip3/${esc(h)}.ico" alt="">` : letter}</span>`;
+}
+// favicon que não carregou vira a letra inicial
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (img.tagName === 'IMG' && img.parentElement?.classList.contains('fav')) img.parentElement.textContent = img.parentElement.dataset.letter;
+}, true);
+
+let saveT;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => invoke('save_config', { cfg }), 400); }
+const game = (id) => cfg.games.find((g) => g.id === id);
+const acc = (id) => cfg.accounts.find((a) => a.id === id);
+function R(id) {
+  return (rt[id] ||= { running: false, startedAt: 0, mem: 0, cpu: 0, samples: [], muted: false, detached: false, panel: null, lastOpt: 0, state: null,
+    w: { last: 0, busy: false, fails: 0, downSince: 0, attempts: 0, alerted: false, offline: false } });
+}
+// estatística do dia de cada conta (zera sozinha na virada do dia)
+function dayOf(a) {
+  const d = today();
+  if (a.day?.d !== d) a.day = { d, ms: 0, opt: 0, drops: 0 };
+  return a.day;
+}
+const urlOf = (id) => { const a = acc(id); return a.lastUrl || game(a.gameId)?.url; };
+const isMuted = (id) => R(id).muted || cfg.settings.muteAll;
+const openArgs = (id) => ({ id, url: urlOf(id), zoom: acc(id).zoom || 1, blockAds: !!cfg.settings.blockAds });
+const limitOf = (a) => a.limitMB || 1536;
+
+function toast(text, kind = 'ok') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind;
+  t.innerHTML = ic(kind === 'err' ? 'alert' : kind === 'info' ? 'sparkles' : 'check') + `<span>${esc(text)}</span>`;
+  $('#toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 3500);
+}
+
+function log(id, text, kind = '') {
+  const a = acc(id);
+  if (!a) return;
+  a.history = [{ t: hhmm(), d: today(), text, kind }, ...(a.history || [])].slice(0, 60);
+  save();
+  if (selectedId === id) renderDetails();
+}
+
+function setState(id, state) {
+  R(id).state = state;
+  updatePanelHead(id);
+  renderSidebar();
+}
+
+// ---------- ligar / desligar ----------
+async function startAccount(id, persist = true) {
+  const r = R(id);
+  if (r.running) return;
+  Object.assign(r, { running: true, startedAt: Date.now(), samples: [], detached: false, lastOpt: Date.now(), mem: 0, cpu: 0 });
+  Object.assign(r.w, { last: Date.now(), fails: 0, downSince: 0, attempts: 0, alerted: false, offline: false });
+  if (persist) { acc(id).autostart = true; save(); }
+  buildPanel(id);
+  setState(id, 'abrindo');
+  renderAll();
+  try {
+    await invoke('open_account', openArgs(id));
+    await invoke('set_muted', { id, muted: isMuted(id) });
+  } catch (e) {
+    log(id, 'erro ao abrir: ' + e, 'err');
+    toast(`${acc(id).name}: não abriu (${e})`, 'err');
+  }
+  setState(id, null);
+  scheduleLayout();
+}
+
+async function stopAccount(id) {
+  const r = R(id);
+  Object.assign(r, { running: false, detached: false, state: null, mem: 0, cpu: 0, samples: [] });
+  r.panel?.remove();
+  r.panel = null;
+  if (focusId === id) focusId = null;
+  if (acc(id)) acc(id).autostart = false;
+  save();
+  await invoke('close_account', { id }).catch(() => {});
+  renderAll();
+}
+
+async function optimize(id, reason = '') {
+  const r = R(id);
+  if (!r.running || r.detached || r.state) return;
+  const before = r.mem;
+  setState(id, 'otimizando');
+  r.lastOpt = Date.now();
+  try {
+    await invoke('optimize', openArgs(id));
+    await invoke('set_muted', { id, muted: isMuted(id) });
+    r.samples = [];
+    dayOf(acc(id)).opt++;
+    const what = reason || 'otimizada';
+    log(id, `${what}: abriu de novo num processo novo (estava com ${fmtMB(before)})`, reason ? 'auto' : '');
+    toast(`${acc(id).name} otimizada · liberou a memória acumulada`);
+  } catch (e) {
+    log(id, 'erro ao otimizar: ' + e, 'err');
+    toast(`${acc(id).name}: erro ao otimizar`, 'err');
+  }
+  setState(id, null);
+  scheduleLayout();
+}
+
+async function detach(id) {
+  const r = R(id), a = acc(id);
+  r.detached = true;
+  setPanelBody(id);
+  scheduleLayout();
+  try {
+    await invoke('detach', { ...openArgs(id), name: a.name });
+    await invoke('set_muted', { id, muted: isMuted(id) });
+  } catch (e) {
+    r.detached = false;
+    toast('Não deu pra destacar: ' + e, 'err');
+    await invoke('open_account', openArgs(id)).catch(() => {});
+    setPanelBody(id);
+  }
+  updatePanelHead(id);
+  renderDetails();
+}
+
+listen('detached-closed', async ({ payload: { id, url } }) => {
+  const r = R(id);
+  if (!r.running || !r.detached) return;
+  r.detached = false;
+  if (acc(id)) acc(id).lastUrl = url;
+  setPanelBody(id);
+  setState(id, 'abrindo');
+  await invoke('open_account', openArgs(id)).catch((e) => log(id, 'erro ao reabrir: ' + e, 'err'));
+  await invoke('set_muted', { id, muted: isMuted(id) });
+  setState(id, null);
+  renderDetails();
+  scheduleLayout();
+});
+
+listen('nav', ({ payload: { id, url } }) => {
+  const a = acc(id);
+  if (a && a.lastUrl !== url) { a.lastUrl = url; save(); }
+});
+
+// ---------- alertas ----------
+async function sendAlert(title, body) {
+  const al = cfg.settings.alerts;
+  try {
+    await invoke('alert', { title, body, cfg: { windows: !!al.windows, discord: al.discord || '', telegram_token: al.telegramToken || '', telegram_chat: al.telegramChat || '' } });
+  } catch (e) { toast('Alerta não enviado: ' + e, 'err'); }
+}
+
+// ---------- vigia: detecta conta travada/caída e recupera sozinho ----------
+const dropWordsFor = (a) => [cfg.settings.dropWords, game(a.gameId)?.dropWords]
+  .filter(Boolean).join(',').split(',').map((w) => w.trim()).filter(Boolean);
+
+async function watch(id) {
+  const r = R(id), a = acc(id), w = r.w;
+  if (!a || !r.running || r.detached || r.state || w.busy) return;
+  w.busy = true;
+  w.last = Date.now();
+  let res;
+  try {
+    res = await invoke('probe', { id, words: dropWordsFor(a) });
+  } catch {
+    // o webview da conta não existe (não abriu ou o processo morreu): tenta abrir de novo
+    w.busy = false;
+    if (!R(id).running || r.state || r.detached) return;
+    setState(id, 'abrindo');
+    try {
+      await invoke('open_account', openArgs(id));
+      await invoke('set_muted', { id, muted: isMuted(id) });
+      log(id, 'reaberta pelo vigia (a conta não estava aberta)', 'auto');
+    } catch (e) { log(id, 'erro ao reabrir: ' + e, 'err'); }
+    setState(id, null);
+    scheduleLayout();
+    return;
+  }
+  w.busy = false;
+  if (!R(id).running || r.state) return;
+
+  if (res.alive && !res.online) { // sem internet: não adianta recarregar
+    if (!w.offline) { w.offline = true; log(id, 'sem internet: esperando a conexão voltar', 'err'); updatePanelHead(id); }
+    return;
+  }
+  w.offline = false;
+  if (res.alive && !res.hit) { // tudo certo
+    if (w.downSince) {
+      const secs = Math.round((Date.now() - w.downSince) / 1000);
+      log(id, `voltou sozinha em ${fmtDur(secs * 1000)}`, '');
+      toast(`${a.name} voltou (${fmtDur(secs * 1000)})`);
+      if (w.alerted || cfg.settings.alerts.eachDrop) sendAlert(`✅ ${a.name} voltou`, `${game(a.gameId)?.name} · ficou fora ${fmtDur(secs * 1000)}`);
+    }
+    Object.assign(w, { fails: 0, downSince: 0, attempts: 0, alerted: false });
+    updatePanelHead(id);
+    return;
+  }
+  // travou (não respondeu) ou caiu (texto de queda na página)
+  w.fails++;
+  if (w.fails < 2 && !w.downSince) { w.last -= (cfg.settings.watchSec || 30) * 500; return; } // confirma na próxima checagem (em metade do tempo)
+  const why = res.alive ? `caiu ("${res.hit}")` : 'travou (a página parou de responder)';
+  if (!w.downSince) {
+    w.downSince = Date.now();
+    dayOf(a).drops++;
+    log(id, why, 'err');
+    toast(`${a.name} ${why.split(' (')[0]} · recuperando…`, 'err');
+    if (cfg.settings.alerts.eachDrop) sendAlert(`⚠️ ${a.name} ${why.split(' (')[0]}`, `${game(a.gameId)?.name} · tentando recuperar sozinho`);
+  }
+  w.attempts++;
+  if (w.attempts >= 4 && !w.alerted) {
+    w.alerted = true;
+    log(id, 'não voltou depois de 3 tentativas: precisa de você', 'err');
+    sendAlert(`🛑 ${a.name} precisa de você`, `${game(a.gameId)?.name} · ${why}. Tentei recuperar 3 vezes e não voltou.`);
+  }
+  updatePanelHead(id);
+  // tentativa 1 e 3: recarrega; 2 e 4+: reabre num processo novo
+  if (w.attempts % 2 === 1 && res.alive) invoke('reload', { id });
+  else await optimize(id, 'reaberta pelo vigia');
+  // espera mais a cada tentativa (30 s, 60 s, 90 s... até 3 min)
+  w.last = Date.now() + Math.min(w.attempts * 30, 180) * 1000 - (cfg.settings.watchSec || 30) * 1000;
+}
+
+// ---------- painéis da grade ----------
+const TOOL = (act, icon, title, cls = '') => `<button class="icon-btn ${cls}" data-act="${act}" title="${title}">${ic(icon)}</button>`;
+
+function buildPanel(id) {
+  const a = acc(id), g = game(a.gameId), r = R(id);
+  const p = document.createElement('div');
+  p.className = 'panel';
+  p.dataset.id = id;
+  p.innerHTML = `<div class="ph">
+      <span class="dot on"></span>${fav(g?.url, g?.name)}<span class="pname"></span><span class="badge mem">—</span><span class="grow"></span>
+      <div class="tools">
+        <span class="wide-only">${TOOL('zoomOut', 'zoomOut', 'Diminuir zoom')}${TOOL('zoomIn', 'zoomIn', 'Aumentar zoom')}<span class="sep"></span></span>
+        ${TOOL('reload', 'refresh', 'Recarregar (F5)')}${TOOL('mute', 'volume', 'Som')}
+        ${TOOL('optimize', 'sparkles', 'Otimizar: reabre num processo novo')}
+        <span class="wide-only">${TOOL('detach', 'external', 'Destacar em outra janela')}</span>
+        ${TOOL('focus', 'focus', 'Foco (só essa conta)')}<span class="sep"></span>${TOOL('stop', 'power', 'Desligar', 'stop')}
+      </div></div><div class="pb"></div>`;
+  p.addEventListener('mousedown', () => select(id));
+  p.querySelector('.ph').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (b) panelAction(id, b.dataset.act);
+  });
+  p.querySelector('.ph').addEventListener('dblclick', (e) => { if (!e.target.closest('button')) panelAction(id, 'focus'); });
+  r.panel = p;
+  grid.appendChild(p);
+  setPanelBody(id);
+  updatePanelHead(id);
+}
+
+function setPanelBody(id) {
+  const r = R(id), body = r.panel?.querySelector('.pb');
+  if (!body) return;
+  if (r.detached) {
+    body.innerHTML = `<div class="placeholder"><div class="big">${ic('external')}</div>
+      <div>Essa conta está numa janela separada</div><button class="btn">${ic('collapseWin')}Trazer de volta</button></div>`;
+    body.querySelector('button').onclick = () => invoke('close_detached', { id });
+  } else {
+    body.innerHTML = '<div class="loading"><div class="spinner"></div><span>carregando…</span></div>';
+  }
+}
+
+function memLevel(a, mem) {
+  const lim = limitOf(a);
+  return mem > lim ? 'high' : mem > lim * 0.75 ? 'mid' : '';
+}
+
+function updatePanelHead(id) {
+  const r = R(id), p = r.panel, a = acc(id);
+  if (!p || !a) return;
+  p.querySelector('.pname').textContent = a.name;
+  const mb = p.querySelector('[data-act=mute]');
+  mb.innerHTML = ic(isMuted(id) ? 'volumeX' : 'volume');
+  mb.classList.toggle('on', isMuted(id));
+  p.querySelector('[data-act=focus]').classList.toggle('on', focusId === id);
+  p.querySelector('[data-act=detach]').title = r.detached ? 'Trazer de volta' : 'Destacar em outra janela';
+  const down = r.w.downSince || r.w.offline;
+  p.querySelector('.dot').className = 'dot ' + (r.state || down ? 'busy' : 'on');
+  const badge = p.querySelector('.badge');
+  if (r.state) { badge.className = 'badge state'; badge.textContent = r.state + '…'; }
+  else if (r.w.offline) { badge.className = 'badge high'; badge.textContent = 'sem internet'; }
+  else if (r.w.downSince) { badge.className = 'badge high'; badge.textContent = 'recuperando…'; }
+  else { badge.className = 'badge mem ' + memLevel(a, r.mem); badge.textContent = r.mem ? fmtMB(r.mem) : '—'; }
+  p.classList.toggle('sel', selectedId === id);
+}
+
+function setZoom(id, z) {
+  z = Math.round(Math.min(3, Math.max(0.3, z)) * 10) / 10;
+  acc(id).zoom = z;
+  save();
+  invoke('set_zoom', { id, zoom: z });
+}
+
+function panelAction(id, act) {
+  const r = R(id), a = acc(id);
+  switch (act) {
+    case 'reload': invoke('reload', { id }); break;
+    case 'mute':
+      r.muted = !r.muted;
+      invoke('set_muted', { id, muted: isMuted(id) });
+      updatePanelHead(id);
+      renderDetails();
+      break;
+    case 'zoomIn': setZoom(id, (a.zoom || 1) + 0.1); renderDetails(); break;
+    case 'zoomOut': setZoom(id, (a.zoom || 1) - 0.1); renderDetails(); break;
+    case 'optimize': optimize(id); break;
+    case 'detach': r.detached ? invoke('close_detached', { id }) : detach(id); break;
+    case 'focus': setFocus(focusId === id ? null : id); break;
+    case 'stop': stopAccount(id); break;
+  }
+}
+
+function setFocus(id) {
+  focusId = id;
+  if (id) view = 'grade';
+  if (id) select(id);
+  layoutGrid();
+  Object.keys(rt).forEach(updatePanelHead);
+  renderCrumb();
+}
+
+function layoutGrid() {
+  const panels = $$('.panel', grid);
+  $('.empty', grid)?.remove();
+  $('.summary', grid)?.remove();
+  if (focusId && !R(focusId).running) focusId = null;
+  const resumo = view === 'resumo';
+  panels.forEach((p) => p.classList.toggle('hidden', resumo || (!!focusId && p.dataset.id !== focusId)));
+  $$('#layoutSeg button').forEach((b) => b.classList.toggle('active', resumo ? b.dataset.layout === 'resumo' : b.dataset.layout === String(cfg.settings.layout)));
+  if (resumo) {
+    grid.style.gridTemplateColumns = '1fr';
+    grid.style.gridTemplateRows = '1fr';
+    grid.insertAdjacentHTML('beforeend', '<div class="summary"></div>');
+    renderSummary();
+    renderCrumb();
+    scheduleLayout();
+    return;
+  }
+  const n = focusId ? 1 : panels.length;
+  if (!n) {
+    const hasGames = cfg.games.length > 0;
+    grid.insertAdjacentHTML('beforeend', `<div class="empty"><div class="big">${ic('gamepad')}</div>
+      <h2>${hasGames ? 'Nenhuma conta ligada' : 'Bem-vindo ao Krul Idle'}</h2>
+      <p>${hasGames ? 'Clique numa conta na barra da esquerda pra ligar.' : 'Adicione um jogo idle pra começar. Cada conta fica com o login separado.'}</p>
+      ${hasGames ? '' : `<button class="btn primary" id="emptyAdd">${ic('plus')}Adicionar jogo</button>`}</div>`);
+    $('#emptyAdd')?.addEventListener('click', addGame);
+  }
+  let cols = cfg.settings.layout === 'auto' ? Math.ceil(Math.sqrt(n)) : +cfg.settings.layout;
+  cols = Math.max(1, Math.min(cols, n || 1));
+  const rows = Math.max(1, Math.ceil(n / cols));
+  grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+  renderCrumb();
+  scheduleLayout();
+}
+
+function renderSummary() {
+  const el = $('.summary', grid);
+  if (!el) return;
+  const accs = cfg.accounts;
+  const on = accs.filter((a) => R(a.id).running);
+  let ms = 0, opt = 0, drops = 0;
+  accs.forEach((a) => { const d = dayOf(a); ms += d.ms; opt += d.opt; drops += d.drops; });
+  const downNow = on.filter((a) => R(a.id).w.downSince || R(a.id).w.offline).length;
+  const kpi = (icon, label, value, sub = '', cls = '') => `<div class="kpi ${cls}"><span class="ki">${ic(icon)}</span><div><small>${label}</small><b>${value}</b>${sub ? `<em>${sub}</em>` : ''}</div></div>`;
+  const rows = accs.map((a) => {
+    const r = R(a.id), d = dayOf(a), g = game(a.gameId);
+    const down = r.w.downSince || r.w.offline;
+    const status = !r.running ? '<span class="st off">desligada</span>' : r.state ? `<span class="st busy">${r.state}</span>`
+      : down ? '<span class="st bad">recuperando</span>' : r.detached ? '<span class="st ok">janela separada</span>' : '<span class="st ok">rodando</span>';
+    const pct = r.mem ? Math.min(100, (r.mem / limitOf(a)) * 100) : 0;
+    const last = (a.history || []).find((h) => h.d === today());
+    return `<tr data-id="${a.id}">
+      <td><div class="who">${fav(g?.url, g?.name)}<div><b>${esc(a.name)}</b><small>${esc(g?.name)}</small></div></div></td>
+      <td>${status}</td>
+      <td class="num">${fmtDur(d.ms)}</td>
+      <td><div class="mbar"><span>${r.running && r.mem ? fmtMB(r.mem) : '—'}</span><div class="bar"><i style="width:${pct}%;background:${pct >= 100 ? 'var(--bad)' : pct >= 75 ? 'var(--warn)' : 'var(--ok)'}"></i></div></div></td>
+      <td class="num">${r.running && r.mem ? fmtPct(r.cpu) : '—'}</td>
+      <td class="num">${d.opt}</td>
+      <td class="num ${d.drops ? 'warn' : ''}">${d.drops}</td>
+      <td class="last">${last ? `<time>${last.t}</time> ${esc(last.text)}` : '<span class="muted">—</span>'}</td>
+      <td class="act"><button class="btn ghost sm" data-s="${r.running ? 'focus' : 'start'}">${ic(r.running ? 'focus' : 'play')}${r.running ? 'Ver' : 'Ligar'}</button></td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="kpis">
+      ${kpi('layers', 'Contas ligadas', `${on.length}<span>/${accs.length}</span>`)}
+      ${kpi('clock', 'Farmando hoje', fmtDur(ms), 'todas as contas somadas')}
+      ${kpi('memory', 'Memória agora', totals.mem ? fmtMB(totals.mem) : '—', totals.mem ? fmtPct(totals.cpu) + ' de CPU' : '')}
+      ${kpi('sparkles', 'Otimizações hoje', opt)}
+      ${kpi('shield', 'Quedas hoje', drops, downNow ? `${downNow} recuperando agora` : drops ? 'todas recuperadas' : 'nenhuma 🎉', downNow ? 'bad' : '')}
+    </div>
+    ${accs.length ? `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Conta</th><th>Status</th><th>Hoje</th><th>Memória</th><th>CPU</th><th>Otim.</th><th>Quedas</th><th>Último evento</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>` : '<div class="muted" style="padding:20px">Nenhuma conta ainda.</div>'}`;
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-s]');
+    const tr = e.target.closest('tr[data-id]');
+    if (!tr) return;
+    const id = tr.dataset.id;
+    if (b?.dataset.s === 'start') startAccount(id);
+    else if (b?.dataset.s === 'focus') setFocus(id);
+    else select(id);
+  };
+}
+
+// Os jogos são janelas nativas do WebView2 por cima da interface:
+// o Rust posiciona cada uma em cima da célula certa. Só manda quando algo mudou.
+let layoutRaf = 0, lastLayout = '';
+function scheduleLayout() {
+  cancelAnimationFrame(layoutRaf);
+  layoutRaf = requestAnimationFrame(() => {
+    const rects = [];
+    if (!modalOpen) {
+      for (const [id, r] of Object.entries(rt)) {
+        if (!r.running || r.detached || !r.panel || r.panel.classList.contains('hidden')) continue;
+        const b = r.panel.querySelector('.pb').getBoundingClientRect();
+        if (b.width > 2 && b.height > 2) rects.push({ id, x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) });
+      }
+    }
+    const eco = !!cfg?.settings.eco;
+    const key = JSON.stringify([rects, eco, Object.keys(rt).filter((k) => rt[k].running && !rt[k].state)]);
+    if (key === lastLayout) return;
+    lastLayout = key;
+    invoke('layout', { rects, eco });
+  });
+}
+new ResizeObserver(scheduleLayout).observe(grid);
+window.addEventListener('resize', scheduleLayout);
+
+// ---------- barra lateral ----------
+function select(id) {
+  if (selectedId === id) return;
+  selectedId = id;
+  renderSidebar();
+  renderDetails();
+  Object.keys(rt).forEach(updatePanelHead);
+}
+
+function renderSidebar() {
+  const el = $('#games');
+  el.innerHTML = '';
+  for (const g of cfg.games) {
+    const accs = cfg.accounts.filter((a) => a.gameId === g.id);
+    const on = accs.filter((a) => R(a.id).running).length;
+    const box = document.createElement('div');
+    box.className = 'game';
+    box.innerHTML = `<div class="gh" title="${esc(g.url)}">${fav(g.url, g.name)}<span class="name">${esc(g.name)}</span>
+        <span class="pill">${on}/${accs.length}</span>
+        <button class="icon-btn" data-g="edit" title="Editar jogo">${ic('more')}</button></div>
+      <div class="accs"></div>
+      <button class="add-acc" data-g="add" title="Nova conta">${ic('plus')}<span>Nova conta</span></button>`;
+    const list = box.querySelector('.accs');
+    for (const a of accs) {
+      const r = R(a.id);
+      const row = document.createElement('div');
+      row.className = 'acc' + (r.running ? ' on' : '') + (selectedId === a.id ? ' sel' : '');
+      row.title = a.name;
+      row.innerHTML = `<span class="dot ${r.state ? 'busy' : ''}"></span><span class="ini">${esc(initials(a.name))}</span><span class="name">${esc(a.name)}</span>
+        <span class="mem" data-mem="${a.id}">${r.running && r.mem ? fmtMB(r.mem) : ''}</span>
+        <button class="icon-btn" title="${r.running ? 'Desligar' : 'Ligar'}">${ic(r.running ? 'power' : 'play')}</button>`;
+      row.onclick = (e) => {
+        if (e.target.closest('button')) return r.running ? stopAccount(a.id) : startAccount(a.id);
+        select(a.id);
+        if (!r.running) startAccount(a.id);
+        else if (focusId && focusId !== a.id) setFocus(a.id);
+      };
+      list.appendChild(row);
+    }
+    box.querySelector('[data-g=add]').onclick = () => addAccount(g.id);
+    box.querySelector('[data-g=edit]').onclick = () => editGame(g.id);
+    el.appendChild(box);
+  }
+}
+
+function renderCrumb() {
+  const el = $('#crumb');
+  const total = cfg.accounts.length, on = Object.values(rt).filter((r) => r.running).length;
+  if (view === 'resumo') {
+    el.innerHTML = `<span>${ic('chart')}</span><span>Resumo do dia</span><span class="sub">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>`;
+  } else if (focusId && acc(focusId)) {
+    el.innerHTML = `<span>${ic('focus')}</span><span>Foco · ${esc(acc(focusId).name)}</span>
+      <button class="btn ghost" id="exitFocus">Sair do foco <span class="muted">Esc</span></button>`;
+    $('#exitFocus').onclick = () => setFocus(null);
+  } else {
+    el.innerHTML = `<span>Todas as contas</span><span class="sub">${on} de ${total} ligadas</span>`;
+  }
+}
+
+async function addGame() {
+  let picked = null;
+  const res = await ask({
+    title: 'Adicionar jogo',
+    html: `<div class="catalog">${CATALOG.map((c, i) => `<button type="button" data-cat="${i}">${fav(c.url, c.name)}<span>${esc(c.name)}</span></button>`).join('')}</div>`,
+    onMount: (f) => $$('[data-cat]', f).forEach((b) => (b.onclick = () => {
+      picked = CATALOG[+b.dataset.cat];
+      $$('[data-cat]', f).forEach((x) => x.classList.toggle('picked', x === b));
+      f.elements.name.value = picked.name;
+      f.elements.url.value = picked.url;
+    })),
+    fields: [
+      { key: 'name', label: 'Nome', placeholder: 'Ex.: Ashensfall', required: true },
+      { key: 'url', label: 'Endereço do jogo', placeholder: 'ashensfall.com', required: true },
+    ],
+    okLabel: 'Adicionar',
+  });
+  if (!res) return;
+  let url;
+  try { url = normUrl(res.url); } catch { return alertBox('Esse endereço não parece válido.'); }
+  const g = { id: uid('g'), name: res.name || hostOf(url), url };
+  cfg.games.push(g);
+  save();
+  addAccount(g.id);
+}
+
+async function editGame(gid) {
+  const g = game(gid);
+  const res = await ask({
+    title: 'Editar jogo',
+    danger: 'Apagar jogo',
+    fields: [
+      { key: 'name', label: 'Nome', value: g.name, required: true },
+      { key: 'url', label: 'Endereço inicial', value: g.url, required: true },
+      { key: 'links', type: 'textarea', label: 'Atalhos (wiki, mercado, live...)', rows: 3,
+        value: (g.links || []).map((l) => `${l.name} | ${l.url}`).join('\n'),
+        placeholder: 'Wiki | https://wiki.exemplo.com\nLive | https://twitch.tv/canal',
+        hint: 'Um por linha: Nome | endereço. Abrem numa janela com o login da conta.' },
+      { key: 'dropWords', label: 'Textos que mostram que caiu (opcional)', value: g.dropWords || '',
+        placeholder: 'ex.: você foi desconectado, sessão expirada', hint: 'Separados por vírgula. Se aparecer na tela, o vigia recarrega a conta.' },
+    ],
+  });
+  if (!res) return;
+  if (res.__danger) {
+    const accs = cfg.accounts.filter((a) => a.gameId === gid);
+    if (!(await confirmBox(`Apagar "${g.name}"?`, `${accs.length} conta(s) serão desligadas e o login delas apagado.`))) return;
+    for (const a of accs) await deleteAccount(a.id, true);
+    cfg.games = cfg.games.filter((x) => x.id !== gid);
+    save();
+    return renderAll();
+  }
+  try { g.url = normUrl(res.url); } catch { return alertBox('Esse endereço não parece válido.'); }
+  g.name = res.name;
+  g.dropWords = res.dropWords;
+  g.links = res.links.split('\n').map((line) => {
+    const [name, url] = line.includes('|') ? line.split('|').map((x) => x.trim()) : [hostOf(normSafe(line)), line.trim()];
+    const u = normSafe(url);
+    return u ? { name: name || hostOf(u), url: u } : null;
+  }).filter(Boolean);
+  save();
+  renderAll();
+}
+function normSafe(u) { try { return u ? normUrl(u) : null; } catch { return null; } }
+
+function addAccount(gid) {
+  const n = cfg.accounts.filter((a) => a.gameId === gid).length + 1;
+  const a = { id: uid('c'), gameId: gid, name: `Conta ${n}`, zoom: 1, autoOptimize: true, limitMB: 1536, restartHours: 0, history: [] };
+  cfg.accounts.push(a);
+  save();
+  selectedId = a.id;
+  startAccount(a.id);
+}
+
+async function deleteAccount(id, skipConfirm = false) {
+  const a = acc(id);
+  if (!skipConfirm && !(await confirmBox(`Apagar "${a.name}"?`, 'A conta será desligada e o login dela apagado deste app.'))) return;
+  await stopAccount(id);
+  cfg.accounts = cfg.accounts.filter((x) => x.id !== id);
+  delete rt[id];
+  if (selectedId === id) selectedId = null;
+  save();
+  invoke('clear_profile', { id }).catch(() => {});
+  renderAll();
+}
+
+// ---------- painel de detalhes ----------
+function renderDetails() {
+  const el = $('#details');
+  const ae = document.activeElement;
+  if (ae && el.contains(ae) && ae.tagName === 'INPUT' && ae.type === 'number') return; // digitando: não apaga o campo
+  const a = selectedId && acc(selectedId);
+  if (!a) {
+    el.innerHTML = `<div class="d-empty">${ic('layers')}<div>Selecione uma conta pra ver<br>consumo, otimização e histórico.</div></div>`;
+    return;
+  }
+  const r = R(a.id), g = game(a.gameId), off = !r.running ? 'disabled' : '';
+  const hist = (a.history || []).slice(0, 15);
+  el.innerHTML = `
+    <div class="d-head">
+      <div class="avatar">${fav(g?.url, g?.name, 'lg')}<span class="dot ${r.running ? 'on' : ''}"></span></div>
+      <div style="min-width:0"><h2>${esc(a.name)}</h2><div class="sub">${esc(g?.name)} · <span id="dStatus"></span></div></div>
+    </div>
+    <div class="chips">
+      <span class="chip" title="Tempo ligada hoje">${ic('clock')}<span id="dToday">—</span></span>
+      <span class="chip" title="Último reinício do processo">${ic('history')}<span id="dSince">—</span></span>
+      <span class="chip" id="dHealth" title="Vigia de queda">${ic('shield')}<span>—</span></span>
+    </div>
+    <div class="qa">
+      <button data-a="reload" ${off}>${ic('refresh')}Recarregar</button>
+      <button data-a="mute" class="${isMuted(a.id) ? 'on' : ''}" ${off}>${ic(isMuted(a.id) ? 'volumeX' : 'volume')}Som</button>
+      <button data-a="detach" ${off}>${ic(r.detached ? 'collapseWin' : 'external')}${r.detached ? 'Recolher' : 'Destacar'}</button>
+      <button data-a="focus" class="${focusId === a.id ? 'on' : ''}" ${off}>${ic('focus')}Foco</button>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h">Consumo <small>últimos 3 min</small></div>
+      <div class="cards">
+        <div class="card"><small>${ic('memory')}Memória</small><b id="dMem">—</b><canvas id="cMem"></canvas></div>
+        <div class="card"><small>${ic('cpu')}CPU</small><b id="dCpu">—</b><canvas id="cCpu"></canvas></div>
+      </div>
+      <div class="bar"><i id="dBar"></i></div>
+      <div class="bar-l"><span id="dBarTxt">—</span><span>limite ${fmtMB(limitOf(a))}</span></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h">Otimizar</div>
+      <button class="opt" data-a="optimize" ${off || (r.detached ? 'disabled' : '')}>
+        <span class="oi">${ic('sparkles')}</span>
+        <span><b>Otimizar agora</b><small>Reabre num processo novo e libera a memória acumulada</small></span>
+        ${ic('chevronRight', 'chev')}
+      </button>
+      <label class="set" style="margin-top:8px"><span>Otimizar sozinho</span><input type="checkbox" class="switch" id="dAuto" ${a.autoOptimize ? 'checked' : ''}></label>
+      <label class="set"><span>Quando passar de</span><span class="r"><input type="number" id="dLimit" min="256" step="128" value="${limitOf(a)}">MB</span></label>
+      <label class="set"><span>Reiniciar a cada</span><span class="r"><input type="number" id="dRestart" min="0" max="48" step="1" value="${a.restartHours || 0}">h</span></label>
+      <div class="set"><span>Zoom</span><span class="zoom">
+        <button class="icon-btn" data-a="zoomOut" title="Diminuir">${ic('minus')}</button><span>${Math.round((a.zoom || 1) * 100)}%</span>
+        <button class="icon-btn" data-a="zoomIn" title="Aumentar">${ic('plus')}</button></span></div>
+    </div>
+
+    ${(g?.links || []).length ? `<div class="sec">
+      <div class="sec-h">Atalhos do jogo <small>abre com o login desta conta</small></div>
+      <div class="links">${g.links.map((l, i) => `<button class="btn" data-link="${i}">${fav(l.url, l.name)}${esc(l.name)}</button>`).join('')}</div>
+    </div>` : ''}
+
+    <div class="sec">
+      <div class="sec-h">Histórico <small>${(a.history || []).length} eventos</small></div>
+      ${hist.length ? `<div class="tl">${hist.map((h) => `<div class="it ${h.kind || ''}"><time>${h.t}</time><span class="rail"></span><span class="txt">${esc(h.text)}</span></div>`).join('')}</div>`
+        : '<div class="tl-empty">Nada ainda. Otimizações e erros aparecem aqui.</div>'}
+    </div>
+
+    <div class="sec">
+      <div class="sec-h">Conta</div>
+      <div class="acts">
+        <button class="btn" data-a="rename">${ic('pencil')}Renomear</button>
+        <button class="btn" data-a="logout">${ic('logout')}Sair do login</button>
+        <button class="btn danger full" data-a="delete">${ic('trash')}Apagar conta</button>
+        <button class="btn ${r.running ? 'danger' : 'primary'} full block" data-a="power">${ic(r.running ? 'power' : 'play')}${r.running ? 'Desligar' : 'Ligar'}</button>
+      </div>
+    </div>`;
+
+  el.onclick = async (e) => {
+    const b = e.target.closest('[data-a]');
+    const lk = e.target.closest('[data-link]');
+    if (lk) {
+      const l = g.links[+lk.dataset.link];
+      return invoke('open_extra', { id: a.id, title: `${l.name} · ${a.name}`, url: l.url, blockAds: !!cfg.settings.blockAds }).catch((err) => toast(String(err), 'err'));
+    }
+    if (!b || b.disabled) return;
+    const id = a.id;
+    switch (b.dataset.a) {
+      case 'rename': {
+        const res = await ask({ title: 'Renomear conta', fields: [{ key: 'name', label: 'Nome', value: a.name, required: true }] });
+        if (res?.name) { a.name = res.name; save(); renderAll(); }
+        break;
+      }
+      case 'logout':
+        if (await confirmBox('Sair do login dessa conta?', 'Apaga cookies e dados salvos dela. Você vai precisar logar de novo.')) {
+          const was = R(id).running;
+          await stopAccount(id);
+          await invoke('clear_profile', { id }).then(() => toast('Login apagado')).catch((err) => toast(String(err), 'err'));
+          a.lastUrl = null;
+          save();
+          log(id, 'login apagado');
+          if (was) startAccount(id);
+        }
+        break;
+      case 'delete': deleteAccount(id); break;
+      case 'power': r.running ? stopAccount(id) : startAccount(id); break;
+      default: panelAction(id, b.dataset.a);
+    }
+  };
+  $('#dAuto').onchange = (e) => { a.autoOptimize = e.target.checked; save(); };
+  $('#dLimit').onchange = (e) => { a.limitMB = Math.max(256, +e.target.value || 1536); save(); renderDetails(); };
+  $('#dRestart').onchange = (e) => { a.restartHours = Math.max(0, Math.min(48, +e.target.value || 0)); save(); };
+  updateLive();
+}
+
+function spark(canvas, vals, color) {
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+  if (!w || !h) return;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const c = canvas.getContext('2d');
+  c.clearRect(0, 0, w, h);
+  if (vals.length < 2) return;
+  const max = Math.max(...vals) * 1.15 || 1, min = Math.min(...vals) * 0.85;
+  const span = max - min || 1;
+  const pts = vals.map((v, i) => [(i / (vals.length - 1)) * w, h - ((v - min) / span) * (h - 3 * dpr) - 1.5 * dpr]);
+  c.beginPath();
+  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.strokeStyle = color;
+  c.lineWidth = 1.5 * dpr;
+  c.lineJoin = 'round';
+  c.stroke();
+  c.lineTo(w, h);
+  c.lineTo(0, h);
+  c.closePath();
+  const grd = c.createLinearGradient(0, 0, 0, h);
+  grd.addColorStop(0, color + '55');
+  grd.addColorStop(1, color + '00');
+  c.fillStyle = grd;
+  c.fill();
+}
+
+function updateLive() {
+  if (document.hidden) return; // janela minimizada/na bandeja: não desenha nada
+  if (view === 'resumo') renderSummary();
+  for (const id of Object.keys(rt)) {
+    const r = rt[id];
+    if (r.panel && !r.state) updatePanelHead(id);
+    const s = document.querySelector(`[data-mem="${id}"]`);
+    if (s) s.textContent = r.running && r.mem ? fmtMB(r.mem) : '';
+  }
+  $('#stAcc').textContent = Object.values(rt).filter((r) => r.running).length;
+  $('#stMem').textContent = totals.mem ? fmtMB(totals.mem) : '—';
+  $('#stCpu').textContent = totals.mem ? fmtPct(totals.cpu) : '—';
+
+  const a = selectedId && acc(selectedId);
+  if (!a || !$('#dStatus')) return;
+  const r = R(a.id);
+  $('#dStatus').textContent = !r.running ? 'desligada' : r.state ? r.state + '…'
+    : (r.detached ? 'em janela separada · ' : '') + 'ligada há ' + fmtDur(Date.now() - r.startedAt);
+  $('#dToday').textContent = 'hoje ' + fmtDur(dayOf(a).ms);
+  const hEl = $('#dHealth');
+  const st = !r.running ? ['—', ''] : !cfg.settings.watch ? ['vigia desligado', ''] : r.w.offline ? ['sem internet', 'bad']
+    : r.w.downSince ? ['recuperando', 'bad'] : ['online', 'ok'];
+  hEl.lastElementChild.textContent = st[0];
+  hEl.className = 'chip ' + st[1];
+  $('#dSince').textContent = r.running ? 'desde ' + hhmm(new Date(r.lastOpt)) : '—';
+  $('#dMem').textContent = r.running && r.mem ? fmtMB(r.mem) : '—';
+  $('#dCpu').textContent = r.running && r.mem ? fmtPct(r.cpu) : '—';
+  const pct = Math.min(100, (r.mem / limitOf(a)) * 100);
+  const bar = $('#dBar');
+  bar.style.width = pct + '%';
+  bar.style.background = pct >= 100 ? 'var(--bad)' : pct >= 75 ? 'var(--warn)' : 'var(--ok)';
+  $('#dBarTxt').textContent = r.mem ? Math.round(pct) + '% do limite' : '—';
+  spark($('#cMem'), r.samples.map((x) => x.mem), '#f97316');
+  spark($('#cCpu'), r.samples.map((x) => x.cpu), '#22c55e');
+}
+
+// ---------- medição + automações ----------
+// A cada 2 s (5 s com a janela minimizada). O Rust só faz varredura pesada a cada 15 s.
+let lastTick = Date.now(), lastUptimeSave = 0;
+async function tick() {
+  try {
+    const now = Date.now(), dt = Math.min(now - lastTick, 15000); // PC hibernou: não conta o tempo dormindo
+    lastTick = now;
+    const ids = Object.entries(rt).filter(([, r]) => r.running).map(([id]) => id);
+    if (ids.length) {
+      const res = await invoke('metrics', { ids });
+      totals = { mem: res.total_mb, cpu: res.total_cpu };
+      for (const id of ids) {
+        const r = R(id), a = acc(id);
+        if (!a) continue;
+        dayOf(a).ms += dt;
+        if (r.state) continue;
+        const m = res.items.find((x) => x.id === id);
+        r.mem = m ? m.mem_mb : 0;
+        r.cpu = m ? m.cpu : 0;
+        if (!m) continue;
+        r.samples.push({ mem: r.mem, cpu: r.cpu });
+        if (r.samples.length > 90) r.samples.shift();
+        if (r.detached) continue;
+        if (cfg.settings.watch && now - r.w.last > (cfg.settings.watchSec || 30) * 1000) watch(id);
+        if (r.w.downSince) continue;
+        const since = now - r.lastOpt;
+        if (a.autoOptimize && r.mem > limitOf(a) && since > 120000) optimize(id, `otimizada sozinha (passou de ${fmtMB(limitOf(a))})`);
+        else if (a.restartHours > 0 && since > a.restartHours * 3600000) optimize(id, `reinício programado (${a.restartHours} h)`);
+      }
+      if (now - lastUptimeSave > 30000) { lastUptimeSave = now; save(); }
+    } else {
+      totals = { mem: 0, cpu: 0 };
+    }
+    updateLive();
+  } catch { /* ignora uma medição perdida */ }
+  setTimeout(tick, document.hidden ? 5000 : 2000);
+}
+
+// ---------- modal ----------
+function ask({ title, fields = [], html = '', onMount, danger, okLabel = 'Salvar', text }) {
+  return new Promise((resolve) => {
+    const m = $('#modal'), f = $('#modalForm'), box = $('#modalFields');
+    $('#modalTitle').textContent = title;
+    box.innerHTML = (text ? `<div class="txt">${esc(text)}</div>` : '') + html
+      + fields.map(fieldHtml).join('');
+    onMount?.(f);
+    f.querySelector('[type=submit]').textContent = okLabel;
+    const dBtn = $('#modalDanger');
+    dBtn.hidden = !danger;
+    if (danger) dBtn.innerHTML = ic('trash') + esc(danger);
+    const close = (v) => {
+      m.classList.add('hidden');
+      modalOpen = false;
+      scheduleLayout();
+      document.removeEventListener('keydown', onKey);
+      resolve(v);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') close(null); };
+    document.addEventListener('keydown', onKey);
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const o = {};
+      fields.forEach((fl) => {
+        if (fl.type === 'section' || fl.type === 'action') return;
+        const el = f.elements[fl.key];
+        o[fl.key] = fl.type === 'checkbox' ? el.checked : fl.type === 'number' ? +el.value : el.value.trim();
+      });
+      close(o);
+    };
+    $('#modalCancel').onclick = () => close(null);
+    dBtn.onclick = () => close({ __danger: true });
+    // os jogos ficam por cima da interface: some com eles enquanto o modal está aberto
+    modalOpen = true;
+    scheduleLayout();
+    m.classList.remove('hidden');
+    const first = fields.find((fl) => !fl.type || fl.type === 'text');
+    setTimeout(() => (first ? f.elements[first.key].focus() : f.querySelector('[type=submit]').focus()), 0);
+  });
+}
+function fieldHtml(fl) {
+  const hint = fl.hint ? `<small class="hint">${esc(fl.hint)}</small>` : '';
+  switch (fl.type) {
+    case 'section': return `<div class="f-sec">${esc(fl.label)}</div>`;
+    case 'action': return `<button type="button" class="btn" data-action="${fl.key}">${fl.icon ? ic(fl.icon) : ''}${esc(fl.label)}</button>`;
+    case 'checkbox': return `<label class="f-check"><span><span>${esc(fl.label)}</span>${hint}</span><input type="checkbox" class="switch" name="${fl.key}" ${fl.value ? 'checked' : ''}></label>`;
+    case 'textarea': return `<label>${esc(fl.label)}<textarea name="${fl.key}" rows="${fl.rows || 3}" placeholder="${esc(fl.placeholder)}">${esc(fl.value)}</textarea>${hint}</label>`;
+    case 'number': return `<label class="f-check"><span><span>${esc(fl.label)}</span>${hint}</span><input type="number" name="${fl.key}" value="${esc(fl.value)}" min="${fl.min ?? 0}" max="${fl.max ?? 9999}"></label>`;
+    default: return `<label>${esc(fl.label)}<input name="${fl.key}" value="${esc(fl.value)}" placeholder="${esc(fl.placeholder)}" ${fl.required ? 'required' : ''} ${fl.secret ? 'type="password"' : ''}>${hint}</label>`;
+  }
+}
+const confirmBox = async (title, text) => !!(await ask({ title, text, okLabel: 'Confirmar' }));
+const alertBox = (text) => ask({ title: 'Ops', text, okLabel: 'OK' });
+
+// ---------- geral ----------
+function renderAll() {
+  renderSidebar();
+  layoutGrid();
+  renderDetails();
+  Object.keys(rt).forEach(updatePanelHead);
+  updateLive();
+}
+
+function applySettingsUI() {
+  app.classList.toggle('collapsed', !!cfg.settings.collapsed);
+  $('#btnCollapse').innerHTML = ic('chevronLeft');
+  $('#btnCollapse').title = cfg.settings.collapsed ? 'Expandir barra' : 'Recolher barra';
+  for (const [sel, key] of [['#setAds', 'blockAds'], ['#setMute', 'muteAll'], ['#setEco', 'eco']]) {
+    $(sel).checked = !!cfg.settings[key];
+    $(sel).closest('.toggle').classList.toggle('active', !!cfg.settings[key]);
+  }
+}
+
+// ---------- atualização (GitHub) ----------
+let updateInfo = null, updating = false;
+async function checkUpdate(manual = false) {
+  try {
+    const info = await invoke('check_update');
+    updateInfo = info.available ? info : null;
+    const b = $('#btnUpdate');
+    b.hidden = !updateInfo;
+    if (updateInfo) b.innerHTML = ic('download') + `<span>Atualizar para ${esc(info.latest)}</span>`;
+    if (manual) toast(info.available ? `Versão ${info.latest} disponível` : `Você já está na versão mais nova (${info.current})`, 'info');
+    return info;
+  } catch (e) {
+    if (manual) toast('Não deu pra procurar atualização: ' + e, 'err');
+    return null;
+  }
+}
+
+async function askUpdate() {
+  if (!updateInfo || updating) return;
+  const ok = await ask({
+    title: `Atualizar para a versão ${updateInfo.latest}`,
+    text: (updateInfo.notes ? `Novidades: ${updateInfo.notes}\n\n` : '') +
+      `Você está na ${updateInfo.current}. O app baixa a versão nova, fecha e abre sozinho em alguns segundos. As contas religam sozinhas.`,
+    okLabel: 'Atualizar agora',
+  });
+  if (!ok) return;
+  updating = true;
+  toast('Baixando a atualização…', 'info');
+  clearTimeout(saveT);
+  await invoke('save_config', { cfg }).catch(() => {});
+  try {
+    await invoke('install_update');
+  } catch (e) {
+    updating = false;
+    toast('Atualização falhou: ' + e, 'err');
+  }
+}
+
+async function openSettings() {
+  const st = cfg.settings, al = st.alerts;
+  const autostart = await invoke('autostart_get').catch(() => false);
+  const version = await invoke('app_version').catch(() => '?');
+  const res = await ask({
+    title: 'Configurações',
+    okLabel: 'Salvar',
+    onMount: (f) => {
+      f.querySelector('[data-action=update]').onclick = async (ev) => {
+        const b = ev.currentTarget;
+        b.disabled = true;
+        const info = await checkUpdate(true);
+        b.disabled = false;
+        if (info?.available) { $('#modalCancel').click(); askUpdate(); }
+      };
+      f.querySelector('[data-action=test]').onclick = () => {
+        const tmp = {
+          windows: f.elements.alertWin.checked, discord: f.elements.discord.value.trim(),
+          telegram_token: f.elements.tgToken.value.trim(), telegram_chat: f.elements.tgChat.value.trim(),
+        };
+        invoke('alert', { title: '🔔 Teste do Krul Idle', body: 'Se você está vendo isso, os alertas estão funcionando.', cfg: tmp })
+          .then(() => toast('Alerta de teste enviado')).catch((e) => toast(String(e), 'err'));
+      };
+    },
+    fields: [
+      { type: 'section', label: 'Windows' },
+      { key: 'autostart', type: 'checkbox', label: 'Iniciar com o Windows', value: autostart, hint: 'Abre minimizado na bandeja e religa as contas' },
+      { key: 'closeToTray', type: 'checkbox', label: 'Fechar no X manda pra bandeja', value: st.closeToTray, hint: 'As contas continuam rodando. Sair pelo ícone da bandeja.' },
+      { type: 'section', label: 'Vigia de queda' },
+      { key: 'watch', type: 'checkbox', label: 'Recuperar contas travadas ou caídas', value: st.watch, hint: 'Recarrega e, se precisar, reabre a conta sozinho' },
+      { key: 'watchSec', type: 'number', label: 'Verificar a cada (segundos)', value: st.watchSec, min: 10, max: 600 },
+      { key: 'dropWords', type: 'textarea', label: 'Textos que indicam queda (todos os jogos)', value: st.dropWords, rows: 2 },
+      { type: 'section', label: 'Alertas' },
+      { key: 'alertWin', type: 'checkbox', label: 'Notificação do Windows', value: al.windows },
+      { key: 'eachDrop', type: 'checkbox', label: 'Avisar a cada queda', value: al.eachDrop, hint: 'Desligado: só avisa quando a conta não volta sozinha' },
+      { key: 'discord', label: 'Webhook do Discord (opcional)', value: al.discord, placeholder: 'https://discord.com/api/webhooks/...', secret: true },
+      { key: 'tgToken', label: 'Telegram: token do bot (opcional)', value: al.telegramToken, placeholder: '123456:ABC...', secret: true },
+      { key: 'tgChat', label: 'Telegram: seu chat id', value: al.telegramChat, placeholder: '123456789' },
+      { key: 'test', type: 'action', label: 'Enviar alerta de teste', icon: 'bell' },
+      { type: 'section', label: `Versão ${version}` },
+      { key: 'update', type: 'action', label: 'Procurar atualização', icon: 'download' },
+    ],
+  });
+  if (!res) return;
+  Object.assign(st, {
+    closeToTray: res.closeToTray, watch: res.watch, watchSec: Math.max(10, Math.min(600, res.watchSec || 30)), dropWords: res.dropWords,
+  });
+  Object.assign(al, { windows: res.alertWin, eachDrop: res.eachDrop, discord: res.discord, telegramToken: res.tgToken, telegramChat: res.tgChat });
+  save();
+  invoke('set_close_to_tray', { on: !!st.closeToTray });
+  if (res.autostart !== autostart) invoke('autostart_set', { on: res.autostart }).catch((e) => toast(String(e), 'err'));
+  toast('Configurações salvas');
+  renderDetails();
+}
+
+$('#btnSettings').innerHTML = ic('settings') + '<span class="t-txt">Configurações</span>';
+$('#btnSettings').onclick = openSettings;
+$('#btnUpdate').onclick = askUpdate;
+listen('tray-mute', () => { $('#setMute').checked = !$('#setMute').checked; $('#setMute').dispatchEvent(new Event('change')); });
+
+$('#btnAddGame').innerHTML = ic('plus') + '<span>Adicionar jogo</span>';
+$('#btnAddGame').onclick = addGame;
+$('#btnCollapse').onclick = () => { cfg.settings.collapsed = !cfg.settings.collapsed; save(); applySettingsUI(); };
+app.addEventListener('transitionend', scheduleLayout);
+$$('#layoutSeg button').forEach((b) => (b.onclick = () => {
+  if (b.dataset.layout === 'resumo') { view = view === 'resumo' ? 'grade' : 'resumo'; focusId = null; }
+  else { view = 'grade'; cfg.settings.layout = b.dataset.layout; save(); }
+  layoutGrid();
+  Object.keys(rt).forEach(updatePanelHead);
+}));
+$('#setAds').onchange = (e) => {
+  cfg.settings.blockAds = e.target.checked; save(); applySettingsUI();
+  toast('Vale quando cada conta ligar de novo', 'info');
+};
+$('#setEco').onchange = (e) => {
+  cfg.settings.eco = e.target.checked; save(); applySettingsUI(); scheduleLayout();
+  toast(e.target.checked ? 'Modo econômico ligado: contas escondidas param de desenhar' : 'Modo econômico desligado', 'info');
+};
+$('#setMute').onchange = (e) => {
+  cfg.settings.muteAll = e.target.checked; save(); applySettingsUI();
+  for (const [id, r] of Object.entries(rt)) if (r.running) { invoke('set_muted', { id, muted: isMuted(id) }); updatePanelHead(id); }
+  renderDetails();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updateLive(); });
+
+document.addEventListener('keydown', (e) => {
+  if (modalOpen) return;
+  if (e.key === 'Escape' && focusId) setFocus(null);
+  if (e.ctrlKey && /^[1-9]$/.test(e.key)) {
+    const running = cfg.accounts.filter((a) => R(a.id).running);
+    const a = running[+e.key - 1];
+    if (a) setFocus(a.id);
+  }
+});
+
+(async () => {
+  hydrateIcons();
+  const loaded = await invoke('load_config');
+  cfg = loaded && typeof loaded === 'object'
+    ? { ...DEFAULT_CFG, ...loaded, settings: { ...DEFAULT_CFG.settings, ...(loaded.settings || {}) } }
+    : structuredClone(DEFAULT_CFG);
+  cfg.settings.alerts = { ...DEFAULT_CFG.settings.alerts, ...(cfg.settings.alerts || {}) };
+  invoke('set_close_to_tray', { on: !!cfg.settings.closeToTray });
+  applySettingsUI();
+  const auto = cfg.accounts.filter((a) => a.autostart);
+  selectedId = auto[0]?.id || cfg.accounts[0]?.id || null;
+  renderAll();
+  setTimeout(tick, 2000);
+  // procura atualização 15 s depois de abrir e depois a cada 1 hora
+  setTimeout(() => checkUpdate(), 15000);
+  setInterval(() => checkUpdate(), 3600000);
+  // liga as contas que estavam ligadas, uma de cada vez pra não travar o PC
+  for (const a of auto) {
+    await startAccount(a.id, false);
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+})();

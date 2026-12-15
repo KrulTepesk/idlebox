@@ -1,0 +1,119 @@
+# Publica uma versão nova do Krul Idle (PC + Android).
+#
+# Como usar: crie e envie uma tag "vX.Y.Z" (ex.: v0.4.1). O GitHub:
+#   1. compila o .exe do Windows e o .apk do Android com essa versão;
+#   2. cria a Release com os dois arquivos;
+#   3. atualiza o versao.json, que os apps leem a cada 1 hora pra saber que tem versão nova.
+#
+# As novidades vêm do arquivo NOVIDADES.txt (edite antes de criar a tag).
+
+name: Publicar versão
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - name: Versão da tag no app
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          (Get-Content desktop/src-tauri/Cargo.toml) -replace '^version = ".*"', "version = `"$v`"" | Set-Content desktop/src-tauri/Cargo.toml
+          (Get-Content desktop/src-tauri/tauri.conf.json) -replace '"version": ".*"', "`"version`": `"$v`"" | Set-Content desktop/src-tauri/tauri.conf.json
+      - name: Compilar
+        working-directory: desktop/src-tauri
+        run: cargo build --release --features custom-protocol
+      - name: Renomear
+        run: copy desktop\src-tauri\target\release\krul-idle.exe KrulIdle.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: KrulIdle.exe
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Chave de assinatura
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::error::Falta o secret ANDROID_KEYSTORE_B64 (veja o README). Sem ele as atualizações do Android não instalam."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/krul.jks"
+          echo "KRUL_KEYSTORE=$RUNNER_TEMP/krul.jks" >> "$GITHUB_ENV"
+      - name: Compilar
+        working-directory: android
+        env:
+          KRUL_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease -PappVersion="${GITHUB_REF_NAME#v}"
+          cp app/build/outputs/apk/release/*.apk ../KrulIdle.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: KrulIdle.apk
+
+  publicar:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Krul Idle ${{ github.ref_name }}
+          body_path: NOVIDADES.txt
+          files: |
+            out/KrulIdle.exe
+            out/KrulIdle.apk
+      - name: Atualizar versao.json
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          IFS=. read -r MA MI PA <<< "$V"
+          CODE=$((10#${MA:-0} * 10000 + 10#${MI:-0} * 100 + 10#${PA:-0}))
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          python3 - "$V" "$CODE" "$BASE" <<'PY'
+          import hashlib, json, sys
+          v, code, base = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
+          notas = open("NOVIDADES.txt", encoding="utf-8").read().strip()
+          json.dump({
+              "versao": v,
+              "novidades": notas,
+              "windows": {"url": f"{base}/KrulIdle.exe", "sha256": sha("out/KrulIdle.exe")},
+              "android": {"url": f"{base}/KrulIdle.apk", "sha256": sha("out/KrulIdle.apk"), "versionCode": code},
+          }, open("versao.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          PY
+          cat versao.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add versao.json
+          git commit -m "versao.json: ${GITHUB_REF_NAME}"
+          git push origin main
