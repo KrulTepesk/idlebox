@@ -255,7 +255,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
     fun reload() { webView?.reload() }
 
     /** Visível ou não. No modo econômico, contas escondidas param de animar (o JS continua). */
-    fun setShown(v: Boolean) {
+    fun applyShown(v: Boolean) {
         shown = v
         val wv = webView ?: return
         if (v || !Store.settings.eco) wv.onResume() else wv.onPause()
@@ -309,7 +309,7 @@ class TileLayout(ctx: Context) : ViewGroup(ctx) {
             val show = grid || t.acc.id == selectedId
             t.visibility = if (show) VISIBLE else INVISIBLE
             t.setGridStyle(grid)
-            t.setShown(show)
+            t.applyShown(show)
         }
         requestLayout()
     }
