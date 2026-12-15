@@ -1,4 +1,4 @@
-# Publica uma versão nova do Krul Idle (PC + Android).
+# Publica uma versão nova do IdleBox (PC + Android).
 #
 # Como usar: crie e envie uma tag "vX.Y.Z" (ex.: v0.4.1). O GitHub:
 #   1. compila o .exe do Windows e o .apk do Android com essa versão;
@@ -35,11 +35,11 @@ jobs:
         working-directory: desktop/src-tauri
         run: cargo build --release --features custom-protocol
       - name: Renomear
-        run: copy desktop\src-tauri\target\release\krul-idle.exe KrulIdle.exe
+        run: copy desktop\src-tauri\target\release\idlebox.exe IdleBox.exe
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: KrulIdle.exe
+          path: IdleBox.exe
 
   android:
     runs-on: ubuntu-latest
@@ -58,20 +58,20 @@ jobs:
             echo "::error::Falta o secret ANDROID_KEYSTORE_B64 (veja o README). Sem ele as atualizações do Android não instalam."
             exit 1
           fi
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/krul.jks"
-          echo "KRUL_KEYSTORE=$RUNNER_TEMP/krul.jks" >> "$GITHUB_ENV"
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/idlebox.jks"
+          echo "IDLEBOX_KEYSTORE=$RUNNER_TEMP/idlebox.jks" >> "$GITHUB_ENV"
       - name: Compilar
         working-directory: android
         env:
-          KRUL_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          IDLEBOX_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease -PappVersion="${GITHUB_REF_NAME#v}"
-          cp app/build/outputs/apk/release/*.apk ../KrulIdle.apk
+          cp app/build/outputs/apk/release/*.apk ../IdleBox.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: KrulIdle.apk
+          path: IdleBox.apk
 
   publicar:
     needs: [windows, android]
@@ -88,11 +88,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: Krul Idle ${{ github.ref_name }}
+          name: IdleBox ${{ github.ref_name }}
           body_path: NOVIDADES.txt
           files: |
-            out/KrulIdle.exe
-            out/KrulIdle.apk
+            out/IdleBox.exe
+            out/IdleBox.apk
       - name: Atualizar versao.json
         run: |
           V="${GITHUB_REF_NAME#v}"
@@ -107,8 +107,8 @@ jobs:
           json.dump({
               "versao": v,
               "novidades": notas,
-              "windows": {"url": f"{base}/KrulIdle.exe", "sha256": sha("out/KrulIdle.exe")},
-              "android": {"url": f"{base}/KrulIdle.apk", "sha256": sha("out/KrulIdle.apk"), "versionCode": code},
+              "windows": {"url": f"{base}/IdleBox.exe", "sha256": sha("out/IdleBox.exe")},
+              "android": {"url": f"{base}/IdleBox.apk", "sha256": sha("out/IdleBox.apk"), "versionCode": code},
           }, open("versao.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
           PY
           cat versao.json

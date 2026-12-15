@@ -6,9 +6,9 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tauri::AppHandle;
 
-const MANIFEST_URL: &str = "https://raw.githubusercontent.com/KrulTepesk/krul-idle/main/versao.json";
+const MANIFEST_URL: &str = "https://raw.githubusercontent.com/KrulTepesk/idlebox/main/versao.json";
 /// Só baixa de endereços do próprio repositório.
-const ALLOWED_PREFIX: &str = "https://github.com/KrulTepesk/krul-idle/releases/download/";
+const ALLOWED_PREFIX: &str = "https://github.com/KrulTepesk/idlebox/releases/download/";
 
 #[derive(Deserialize, Clone)]
 struct Asset {
@@ -47,7 +47,7 @@ fn fetch_manifest() -> Result<Manifest, String> {
     // parâmetro extra pra fugir do cache do GitHub (ele guarda o arquivo por ~5 min)
     let url = format!("{MANIFEST_URL}?t={}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
     ureq::get(&url)
-        .header("User-Agent", "KrulIdle")
+        .header("User-Agent", "IdleBox")
         .call()
         .map_err(|e| format!("sem conexão com o GitHub ({e})"))?
         .body_mut()
@@ -87,7 +87,7 @@ fn download_and_swap() -> Result<std::path::PathBuf, String> {
         return Err("endereço de download fora do repositório oficial".into());
     }
     let bytes = ureq::get(&asset.url)
-        .header("User-Agent", "KrulIdle")
+        .header("User-Agent", "IdleBox")
         .call()
         .map_err(|e| format!("falha ao baixar ({e})"))?
         .body_mut()
@@ -102,7 +102,7 @@ fn download_and_swap() -> Result<std::path::PathBuf, String> {
 
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let dir = exe.parent().ok_or("pasta do app não encontrada")?;
-    let new_path = dir.join("krul-idle.novo.exe");
+    let new_path = dir.join("idlebox.novo.exe");
     let old_path = exe.with_extension("antigo.exe");
     std::fs::write(&new_path, &bytes).map_err(|e| format!("não consegui salvar a atualização ({e})"))?;
     let _ = std::fs::remove_file(&old_path);
@@ -139,7 +139,7 @@ pub fn cleanup_old() {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(exe.with_extension("antigo.exe"));
         if let Some(dir) = exe.parent() {
-            let _ = std::fs::remove_file(dir.join("krul-idle.novo.exe"));
+            let _ = std::fs::remove_file(dir.join("idlebox.novo.exe"));
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.krul.idle
+package com.krul.idlebox
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -41,7 +41,7 @@ class KeepAliveService : Service() {
     private fun setWake(on: Boolean) {
         if (on && wakeLock == null) {
             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KrulIdle:contas").apply {
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "IdleBox:contas").apply {
                 setReferenceCounted(false)
                 acquire()
             }
@@ -81,7 +81,7 @@ class KeepAliveService : Service() {
             )
             return Notification.Builder(ctx, CHANNEL_RUN)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Krul Idle")
+                .setContentTitle("IdleBox")
                 .setContentText(text)
                 .setContentIntent(open)
                 .setOngoing(true)

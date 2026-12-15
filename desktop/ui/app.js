@@ -398,7 +398,7 @@ function layoutGrid() {
   if (!n) {
     const hasGames = cfg.games.length > 0;
     grid.insertAdjacentHTML('beforeend', `<div class="empty"><div class="big">${ic('gamepad')}</div>
-      <h2>${hasGames ? 'Nenhuma conta ligada' : 'Bem-vindo ao Krul Idle'}</h2>
+      <h2>${hasGames ? 'Nenhuma conta ligada' : 'Bem-vindo ao IdleBox'}</h2>
       <p>${hasGames ? 'Clique numa conta na barra da esquerda pra ligar.' : 'Adicione um jogo idle pra começar. Cada conta fica com o login separado.'}</p>
       ${hasGames ? '' : `<button class="btn primary" id="emptyAdd">${ic('plus')}Adicionar jogo</button>`}</div>`);
     $('#emptyAdd')?.addEventListener('click', addGame);
@@ -976,7 +976,7 @@ async function openSettings() {
           windows: f.elements.alertWin.checked, discord: f.elements.discord.value.trim(),
           telegram_token: f.elements.tgToken.value.trim(), telegram_chat: f.elements.tgChat.value.trim(),
         };
-        invoke('alert', { title: '🔔 Teste do Krul Idle', body: 'Se você está vendo isso, os alertas estão funcionando.', cfg: tmp })
+        invoke('alert', { title: '🔔 Teste do IdleBox', body: 'Se você está vendo isso, os alertas estão funcionando.', cfg: tmp })
           .then(() => toast('Alerta de teste enviado')).catch((e) => toast(String(e), 'err'));
       };
     },

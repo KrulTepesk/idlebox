@@ -1,4 +1,4 @@
-package com.krul.idle
+package com.krul.idlebox
 
 import android.Manifest
 import android.app.Activity
@@ -150,7 +150,7 @@ class MainActivity : Activity() {
         val titles = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), 0, 0, 0)
-            addView(text("Krul Idle", 16f, C.TEXT, true))
+            addView(text("IdleBox", 16f, C.TEXT, true))
             subtitle = text("", 11.5f, C.MUTED).apply { setPadding(0, dp(3), 0, 0) }
             addView(subtitle)
         }
@@ -273,7 +273,7 @@ class MainActivity : Activity() {
             addView(icon(R.drawable.ic_gamepad, C.TEXT, 30), FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
         }, lp(dp(64), dp(64)))
         val noGames = Store.games.isEmpty()
-        emptyView.addView(text(if (noGames) "Bem-vindo ao Krul Idle" else "Nenhuma conta ligada", 18f, C.TEXT, true).apply { setPadding(0, dp(16), 0, dp(6)) })
+        emptyView.addView(text(if (noGames) "Bem-vindo ao IdleBox" else "Nenhuma conta ligada", 18f, C.TEXT, true).apply { setPadding(0, dp(16), 0, dp(6)) })
         emptyView.addView(text(
             if (noGames) "Adicione um jogo idle pra começar. Cada conta fica com o login separado e continua rodando com a tela desligada."
             else "Toque numa conta lá em cima pra ligar. Segure o dedo nela pra ver as opções.",
@@ -563,7 +563,7 @@ class MainActivity : Activity() {
             if (manual) {
                 if (info.available) askUpdate() else toast("Você já está na versão mais nova (${Updater.currentName(this)})")
             } else if (info.available) {
-                Alerts.send(this, "Krul Idle ${info.latest} disponível", "Toque no botão verde no topo do app pra atualizar.",
+                Alerts.send(this, "IdleBox ${info.latest} disponível", "Toque no botão verde no topo do app pra atualizar.",
                     notify = true, discord = "", tgToken = "", tgChat = "")
             }
         }
@@ -578,7 +578,7 @@ class MainActivity : Activity() {
             .setNegativeButton("Depois", null)
             .setPositiveButton("Atualizar agora") { _, _ ->
                 if (!Updater.canInstall(this)) {
-                    toast("Libere \"instalar apps desconhecidos\" pro Krul Idle e toque em atualizar de novo")
+                    toast("Libere \"instalar apps desconhecidos\" pro IdleBox e toque em atualizar de novo")
                     Updater.openInstallPermission(this)
                     return@setPositiveButton
                 }
@@ -846,7 +846,7 @@ class MainActivity : Activity() {
         val test = pillButton("Enviar alerta de teste", R.drawable.ic_bell) {
             val err = Alerts.validate(discEt.text.toString(), tgtEt.text.toString())
             if (err != null) toast(err) else {
-                Alerts.send(this, "🔔 Teste do Krul Idle", "Se você está vendo isso, os alertas estão funcionando.",
+                Alerts.send(this, "🔔 Teste do IdleBox", "Se você está vendo isso, os alertas estão funcionando.",
                     notifSw.isChecked, discEt.text.toString(), tgtEt.text.toString(), tgcEt.text.toString())
                 toast("Alerta de teste enviado")
             }

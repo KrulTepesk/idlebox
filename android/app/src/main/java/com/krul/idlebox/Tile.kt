@@ -1,4 +1,4 @@
-package com.krul.idle
+package com.krul.idlebox
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -70,12 +70,12 @@ object AdBlock {
 }
 
 /** Script injetado no começo de cada página: permite silenciar o jogo (WebView não tem botão de mudo). */
-const val MUTE_JS = """(function(){if(window.__krul)return;var K=window.__krul={muted:false,ctx:[],media:[]};
+const val MUTE_JS = """(function(){if(window.__idlebox)return;var K=window.__idlebox={muted:false,ctx:[],media:[]};
 var AC=window.AudioContext||window.webkitAudioContext;
 if(AC){var W=function(){var c=new (Function.prototype.bind.apply(AC,[null].concat([].slice.call(arguments))))();K.ctx.push(c);if(K.muted){try{c.suspend()}catch(e){}}return c;};
 W.prototype=AC.prototype;window.AudioContext=W;window.webkitAudioContext=W;}
 var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(K.media.indexOf(this)<0)K.media.push(this);if(K.muted)this.muted=true;return P.apply(this,arguments);};
-window.__krulSetMute=function(m){K.muted=m;var all=K.media.concat([].slice.call(document.querySelectorAll('audio,video')));
+window.__idleboxSetMute=function(m){K.muted=m;var all=K.media.concat([].slice.call(document.querySelectorAll('audio,video')));
 all.forEach(function(e){e.muted=m});K.ctx.forEach(function(c){try{m?c.suspend():c.resume()}catch(e){}});};})();"""
 
 class Probe(val alive: Boolean, val online: Boolean = true, val hit: String? = null)
@@ -248,7 +248,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
 
     fun applyMute() {
         val m = muted || Store.settings.muteAll
-        webView?.evaluateJavascript("window.__krulSetMute&&window.__krulSetMute($m)", null)
+        webView?.evaluateJavascript("window.__idleboxSetMute&&window.__idleboxSetMute($m)", null)
         refreshHeader()
     }
 

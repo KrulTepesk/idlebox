@@ -1,4 +1,4 @@
-package com.krul.idle
+package com.krul.idlebox
 
 import android.content.Context
 import android.os.Handler

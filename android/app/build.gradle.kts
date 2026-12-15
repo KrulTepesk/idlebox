@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.krul.idle"
+    namespace = "com.krul.idlebox"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.krul.idle"
+        applicationId = "com.krul.idlebox"
         minSdk = 26
         targetSdk = 35
         // a versão vem da tag do GitHub (ex.: v0.4.0 -> 0.4.0 / código 400)
@@ -22,13 +22,13 @@ android {
 
     signingConfigs {
         // chave fixa (secret do GitHub). Toda versão precisa da MESMA chave, senão o Android recusa a atualização.
-        create("krul") {
-            val ks = System.getenv("KRUL_KEYSTORE")
+        create("idlebox") {
+            val ks = System.getenv("IDLEBOX_KEYSTORE")
             if (ks != null && File(ks).exists()) {
                 storeFile = File(ks)
-                storePassword = System.getenv("KRUL_KEYSTORE_PASS")
-                keyAlias = "krulidle"
-                keyPassword = System.getenv("KRUL_KEYSTORE_PASS")
+                storePassword = System.getenv("IDLEBOX_KEYSTORE_PASS")
+                keyAlias = "krulidle" // apelido gravado dentro da chave: não mudar
+                keyPassword = System.getenv("IDLEBOX_KEYSTORE_PASS")
             }
         }
     }
@@ -38,7 +38,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = if (System.getenv("KRUL_KEYSTORE") != null) signingConfigs.getByName("krul") else signingConfigs.getByName("debug")
+            signingConfig = if (System.getenv("IDLEBOX_KEYSTORE") != null) signingConfigs.getByName("idlebox") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {

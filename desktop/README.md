@@ -1,4 +1,4 @@
-# Krul Idle (Windows)
+# IdleBox (Windows)
 
 Navegador só pra jogo idle, feito em **Rust + Tauri 2**. Abre várias contas lado a lado,
 cada uma com login separado, e otimiza a memória sozinho.
@@ -47,12 +47,12 @@ cada uma com login separado, e otimiza a memória sozinho.
 
 ## Gerar o instalador (.exe)
 - `GERAR_EXE.bat` (ou `cd src-tauri` e depois `cargo tauri build`)
-- O resultado sai em `src-tauri/target/release/` (`krul-idle.exe`) e o instalador
+- O resultado sai em `src-tauri/target/release/` (`idlebox.exe`) e o instalador
   em `src-tauri/target/release/bundle/nsis/`.
 
 ## Onde ficam os dados
-- Configuração: `%APPDATA%\com.krul.idle\config.json`
-- Perfis (login) de cada conta: `%LOCALAPPDATA%\com.krul.idle\perfis\<id>`
+- Configuração: `%APPDATA%\com.krul.idlebox\config.json`
+- Perfis (login) de cada conta: `%LOCALAPPDATA%\com.krul.idlebox\perfis\<id>`
 
 ## Estrutura
 - `src-tauri/src/main.rs`: backend em Rust (webviews, layout, métricas, otimizar, destacar, mute).

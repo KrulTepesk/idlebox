@@ -1,5 +1,5 @@
 [package]
-name = "krul-idle"
+name = "idlebox"
 version = "0.4.0"
 description = "Navegador só pra jogos idle, com várias contas lado a lado"
 authors = ["Krul"]

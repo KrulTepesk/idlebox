@@ -1,12 +1,12 @@
-# Krul Idle
+# IdleBox
 
 Navegador só pra **jogos idle**: várias contas lado a lado, cada uma com o **login separado**,
 rodando mesmo com o app minimizado. Para **Windows** e **Android**.
 
-- **[Baixar para Windows (KrulIdle.exe)](https://github.com/KrulTepesk/krul-idle/releases/latest/download/KrulIdle.exe)**:
-  abra e pronto. Deixe numa pasta fixa (ex.: Documentos\KrulIdle).
+- **[Baixar para Windows (IdleBox.exe)](https://github.com/KrulTepesk/idlebox/releases/latest/download/IdleBox.exe)**:
+  abra e pronto. Deixe numa pasta fixa (ex.: Documentos\IdleBox).
   Se aparecer "O Windows protegeu o computador": *Mais informações* > *Executar assim mesmo*.
-- **[Baixar para Android (KrulIdle.apk)](https://github.com/KrulTepesk/krul-idle/releases/latest/download/KrulIdle.apk)**:
+- **[Baixar para Android (IdleBox.apk)](https://github.com/KrulTepesk/idlebox/releases/latest/download/IdleBox.apk)**:
   abra o arquivo no celular e permita "instalar apps desconhecidos".
 
 ## O que faz
@@ -41,5 +41,5 @@ NOVIDADES.txt  texto das novidades da próxima versão
 - `ANDROID_KEYSTORE_B64`: a chave de assinatura do Android em base64.
 - `ANDROID_KEYSTORE_PASS`: a senha da chave.
 
-⚠️ **Guarde a chave (`krul-idle.jks`) e a senha com cuidado.** Toda versão do Android precisa
+⚠️ **Guarde a chave (`idlebox.jks`) e a senha com cuidado.** Toda versão do Android precisa
 da mesma chave. Se perder, quem já instalou vai ter que desinstalar e instalar de novo.

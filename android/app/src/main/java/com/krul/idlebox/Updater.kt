@@ -1,4 +1,4 @@
-package com.krul.idle
+package com.krul.idlebox
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -23,8 +23,8 @@ import kotlin.concurrent.thread
  * pede pro Android instalar (o sistema mostra a tela de confirmação).
  */
 object Updater {
-    private const val MANIFEST_URL = "https://raw.githubusercontent.com/KrulTepesk/krul-idle/main/versao.json"
-    private const val ALLOWED_PREFIX = "https://github.com/KrulTepesk/krul-idle/releases/download/"
+    private const val MANIFEST_URL = "https://raw.githubusercontent.com/KrulTepesk/idlebox/main/versao.json"
+    private const val ALLOWED_PREFIX = "https://github.com/KrulTepesk/idlebox/releases/download/"
     private val main = Handler(Looper.getMainLooper())
 
     class Info(val latest: String, val versionCode: Long, val notes: String, val url: String, val sha256: String, val available: Boolean)
@@ -41,7 +41,7 @@ object Updater {
         conn.instanceFollowRedirects = true
         conn.connectTimeout = 15000
         conn.readTimeout = 60000
-        conn.setRequestProperty("User-Agent", "KrulIdle-Android")
+        conn.setRequestProperty("User-Agent", "IdleBox-Android")
         try {
             // o GitHub redireciona os downloads de release pra outro domínio (https -> https)
             var c = conn
@@ -51,7 +51,7 @@ object Updater {
                 c.disconnect()
                 c = URL(URL(c.url, loc).toString()).openConnection() as HttpURLConnection
                 c.connectTimeout = 15000; c.readTimeout = 60000
-                c.setRequestProperty("User-Agent", "KrulIdle-Android")
+                c.setRequestProperty("User-Agent", "IdleBox-Android")
                 hops++
             }
             if (c.responseCode != 200) throw Exception("HTTP ${c.responseCode}")
@@ -80,7 +80,7 @@ object Updater {
         }
     }
 
-    /** Pode instalar APK? (Android 8+: a pessoa precisa liberar "instalar apps desconhecidos" pro Krul Idle.) */
+    /** Pode instalar APK? (Android 8+: a pessoa precisa liberar "instalar apps desconhecidos" pro IdleBox.) */
     fun canInstall(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()
 
     fun openInstallPermission(ctx: Context) {
@@ -103,7 +103,7 @@ object Updater {
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
                 val sid = pi.createSession(params)
                 pi.openSession(sid).use { s ->
-                    s.openWrite("krul-idle.apk", 0, file.length()).use { out ->
+                    s.openWrite("idlebox.apk", 0, file.length()).use { out ->
                         file.inputStream().use { it.copyTo(out) }
                         s.fsync(out)
                     }

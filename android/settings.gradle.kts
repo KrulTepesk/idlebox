@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "KrulIdle"
+rootProject.name = "IdleBox"
 include(":app")

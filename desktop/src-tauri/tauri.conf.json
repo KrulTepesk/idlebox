@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Krul Idle",
+  "productName": "IdleBox",
   "version": "0.4.0",
-  "identifier": "com.krul.idle",
+  "identifier": "com.krul.idlebox",
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,

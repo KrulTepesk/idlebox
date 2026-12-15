@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-//! Krul Idle — navegador só pra jogos idle.
+//! IdleBox — navegador só pra jogos idle.
 //! Cada conta roda num WebView2 próprio, com pasta de perfil própria
 //! (login/cookies separados) e processo próprio do navegador.
 
@@ -127,7 +127,7 @@ fn parse_url(url: &str) -> Result<Url, String> {
     }
 }
 
-/// Pasta local do app (%LOCALAPPDATA%\\com.krul.idle). Perfis de navegador não devem ir pro Roaming.
+/// Pasta local do app (%LOCALAPPDATA%\\com.krul.idlebox). Perfis de navegador não devem ir pro Roaming.
 fn local_root(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_local_data_dir().map_err(|e| e.to_string())
 }
@@ -426,7 +426,7 @@ async fn detach(
     let args = state.args.lock().unwrap().entry(id.clone()).or_insert_with(|| browser_args(block_ads)).clone();
     let (app2, id2) = (app.clone(), id.clone());
     let win = WebviewWindowBuilder::new(&app, win_label(&id), WebviewUrl::External(url.clone()))
-        .title(format!("{name} — Krul Idle"))
+        .title(format!("{name} — IdleBox"))
         .inner_size(1100.0, 760.0)
         .data_directory(dir)
         .additional_browser_args(&args)
@@ -614,7 +614,7 @@ fn alert(app: AppHandle, title: String, body: String, cfg: AlertCfg) -> Result<(
     std::thread::spawn(move || {
         if !discord.is_empty() {
             let _ = ureq::post(&discord).send_json(serde_json::json!({
-                "username": "Krul Idle",
+                "username": "IdleBox",
                 "content": format!("**{title}**\n{body}"),
             }));
         }
@@ -658,7 +658,7 @@ async fn open_extra(
     let args = state.args.lock().unwrap().entry(id.clone()).or_insert_with(|| browser_args(block_ads)).clone();
     let n = state.extra_seq.fetch_add(1, Ordering::Relaxed);
     WebviewWindowBuilder::new(&app, format!("x-{id}-{n}"), WebviewUrl::External(url))
-        .title(format!("{title} — Krul Idle"))
+        .title(format!("{title} — IdleBox"))
         .inner_size(1000.0, 740.0)
         .data_directory(dir)
         .additional_browser_args(&args)
@@ -676,13 +676,13 @@ fn show_main(app: &AppHandle) {
 }
 
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Abrir Krul Idle", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Abrir IdleBox", true, None::<&str>)?;
     let mute = MenuItem::with_id(app, "mute", "Silenciar / ativar som de tudo", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Sair (desliga todas as contas)", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &mute, &sep, &quit])?;
     let mut tb = TrayIconBuilder::with_id("main")
-        .tooltip("Krul Idle — contas rodando")
+        .tooltip("IdleBox — contas rodando")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, ev| match ev.id().as_ref() {
@@ -733,7 +733,7 @@ fn main() {
         .manage(AppState { close_to_tray: AtomicBool::new(true), ..Default::default() })
         .setup(move |app| {
             let win = tauri::window::WindowBuilder::new(app, "main")
-                .title("Krul Idle")
+                .title("IdleBox")
                 .inner_size(1600.0, 950.0)
                 .min_inner_size(900.0, 600.0)
                 .visible(!start_hidden)
@@ -772,5 +772,5 @@ fn main() {
             update::check_update, update::install_update, update::app_version
         ])
         .run(tauri::generate_context!())
-        .expect("erro ao iniciar o Krul Idle");
+        .expect("erro ao iniciar o IdleBox");
 }

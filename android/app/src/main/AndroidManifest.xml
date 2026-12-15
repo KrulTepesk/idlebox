@@ -19,7 +19,7 @@
         android:hardwareAccelerated="true"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
-        android:theme="@style/Theme.KrulIdle">
+        android:theme="@style/Theme.IdleBox">
 
         <activity
             android:name=".MainActivity"

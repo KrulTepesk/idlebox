@@ -1,4 +1,4 @@
-package com.krul.idle
+package com.krul.idlebox
 
 import android.Manifest
 import android.app.Notification
@@ -39,7 +39,7 @@ object Alerts {
         if (validate(discord, tgToken) != null) return
         val d = discord.trim(); val t = tgToken.trim(); val c = tgChat.trim()
         thread(isDaemon = true) {
-            if (d.isNotEmpty()) post(d, JSONObject().put("username", "Krul Idle").put("content", "**$title**\n$body"))
+            if (d.isNotEmpty()) post(d, JSONObject().put("username", "IdleBox").put("content", "**$title**\n$body"))
             if (t.isNotEmpty() && c.isNotEmpty()) post("https://api.telegram.org/bot$t/sendMessage", JSONObject().put("chat_id", c).put("text", "$title\n$body"))
         }
     }

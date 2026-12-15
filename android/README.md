@@ -1,6 +1,6 @@
-# Krul Idle — Android
+# IdleBox — Android
 
-Versão Android do Krul Idle (a de PC é em Rust/Tauri). Abre várias contas de jogos idle,
+Versão Android do IdleBox (a de PC é em Rust/Tauri). Abre várias contas de jogos idle,
 cada uma com o **login separado**, e mantém tudo rodando com a tela desligada.
 
 > Por que não Tauri no Android? No Android o Tauri só tem um webview por tela e não separa
