@@ -1,4 +1,13 @@
 {
-  "versao": "0.0.0",
-  "novidades": ""
+  "versao": "0.4.0",
+  "novidades": "Primeira versão pública. Agora o app se atualiza sozinho: procura versão nova a cada 1 hora e instala com um clique.",
+  "windows": {
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.4.0/IdleBox.exe",
+    "sha256": "0f0afc8fc877f3dc87dd1f93cce3f8319a5a5c156ef4d10758d8d427e9d26b09"
+  },
+  "android": {
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.4.0/IdleBox.apk",
+    "sha256": "2ef3a000bfcc1f68912ce67eda9c75e8809bd5f69c51cfa181a1373796a8ea35",
+    "versionCode": 400
+  }
 }
