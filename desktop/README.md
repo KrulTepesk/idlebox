@@ -13,7 +13,7 @@ cada uma com login separado, e otimiza a memória sozinho.
 - **Destacar**: joga a conta numa janela separada. Fechando a janela, ela volta pra grade.
 - **Som** por conta, ou **Silenciar tudo**.
 - **Zoom** por conta (botões − / + ou Ctrl+roda do mouse), salvo automaticamente.
-- **Bloqueio de anúncios/rastreadores**: vale a partir da próxima vez que a conta ligar.
+- **Bloqueio de anúncios/rastreadores**: vale quando o IdleBox reiniciar.
 - O jogo **não desacelera** em segundo plano, nem minimizado.
 - Lembra a última página de cada conta e religa as contas que estavam abertas.
 - **F5** recarrega e **F12** abre o DevTools do jogo clicado.
@@ -52,7 +52,7 @@ cada uma com login separado, e otimiza a memória sozinho.
 
 ## Onde ficam os dados
 - Configuração: `%APPDATA%\com.krul.idlebox\config.json`
-- Perfis (login) de cada conta: `%LOCALAPPDATA%\com.krul.idlebox\perfis\<id>`
+- Navegador e perfis (login) das contas: `%LOCALAPPDATA%\com.krul.idlebox\EBWebView`
 
 ## Estrutura
 - `src-tauri/src/main.rs`: backend em Rust (webviews, layout, métricas, otimizar, destacar, mute).
@@ -62,6 +62,7 @@ cada uma com login separado, e otimiza a memória sozinho.
 - A janela principal tem um webview de interface (`ui`) e um webview nativo do WebView2
   por conta (`acc-<id>`). A interface calcula a posição de cada célula da grade e o Rust
   posiciona o webview do jogo exatamente em cima dela.
-- Cada conta usa uma pasta de perfil própria, por isso o WebView2 cria processos separados
-  pra ela. A memória/CPU vem da soma desses processos (crate `sysinfo`).
+- Todas as contas dividem um único navegador WebView2 (um grupo só no Gerenciador de Tarefas),
+  e cada conta tem um perfil próprio (cookies/login separados). O WebView2 informa qual processo
+  mostra cada conta, e a memória/CPU vem desses processos (crate `sysinfo`).
 - Os jogos são sites externos e **não** têm acesso aos comandos do Rust. Só a interface local tem.

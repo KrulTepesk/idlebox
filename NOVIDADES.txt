@@ -1,1 +1,1 @@
-Primeira versão pública. Agora o app se atualiza sozinho: procura versão nova a cada 1 hora e instala com um clique.
+Todas as contas agora dividem um único navegador: no Gerenciador de Tarefas aparece um grupo só, em vez de um por conta, e o app gasta menos memória. Atenção: depois de atualizar, é preciso entrar de novo na conta de cada jogo (uma vez só).

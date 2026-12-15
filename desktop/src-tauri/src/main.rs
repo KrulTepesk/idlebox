@@ -1,14 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 //! IdleBox — navegador só pra jogos idle.
-//! Cada conta roda num WebView2 próprio, com pasta de perfil própria
-//! (login/cookies separados) e processo próprio do navegador.
+//! Todas as contas dividem UM navegador WebView2 (um grupo só de processos),
+//! e cada conta tem o seu perfil (login/cookies separados).
 
 mod update;
 
 use std::{
     collections::HashMap,
-    path::{PathBuf, MAIN_SEPARATOR},
+    path::PathBuf,
     sync::{
         atomic::{AtomicBool, AtomicU32, Ordering},
         Mutex,
@@ -17,7 +17,8 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
-use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+use sha2::{Digest, Sha256};
+use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -51,22 +52,28 @@ struct ViewState {
     rect: (i32, i32, i32, i32),
 }
 
-/// Cache de processos: pid -> conta. Só faz a varredura completa (cara) de vez em quando.
+/// Processos do navegador. O próprio WebView2 diz quais existem e qual mostra cada conta.
 #[derive(Default)]
-struct ProcCache {
+struct ProcState {
     sys: System,
-    pids: HashMap<Pid, String>,
+    /// frame principal de cada conta -> id da conta
+    #[cfg_attr(not(windows), allow(dead_code))]
+    frames: HashMap<u32, String>,
+    /// processo que mostra a conta -> id da conta
+    renderers: HashMap<u32, String>,
+    /// todos os processos do navegador (pro total)
+    all: Vec<u32>,
     last_scan: Option<Instant>,
 }
 
 #[derive(Default)]
 struct AppState {
-    procs: Mutex<ProcCache>,
-    /// alguma conta abriu/fechou: força nova varredura de processos
+    procs: Mutex<ProcState>,
+    /// alguma conta abriu/fechou: pede o mapa de processos de novo
     dirty: AtomicBool,
     views: Mutex<HashMap<String, ViewState>>,
-    /// argumentos usados quando a conta abriu (WebView2 exige os mesmos args pro mesmo perfil)
-    args: Mutex<HashMap<String, String>>,
+    /// argumentos do navegador, iguais pra todos (decididos ao abrir o app)
+    args: Mutex<String>,
     /// fechar a janela manda pra bandeja em vez de sair
     close_to_tray: AtomicBool,
     extra_seq: AtomicU32,
@@ -132,14 +139,17 @@ fn local_root(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_local_data_dir().map_err(|e| e.to_string())
 }
 
-fn profiles_root(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(local_root(app)?.join("perfis"))
+/// Perfil do WebView2 de cada conta (16 bytes derivados do id). Tudo fica no mesmo
+/// navegador, mas cada perfil tem cookies, armazenamento e cache próprios.
+fn profile_id(id: &str) -> [u8; 16] {
+    let h = Sha256::digest(format!("idlebox-conta:{id}").as_bytes());
+    let mut out = [0u8; 16];
+    out.copy_from_slice(&h[..16]);
+    out
 }
 
-fn profile_dir(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
-    let d = profiles_root(app)?.join(id);
-    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
-    Ok(d)
+fn global_args(app: &AppHandle) -> String {
+    app.try_state::<AppState>().map(|s| s.args.lock().unwrap().clone()).unwrap_or_else(|| browser_args(true))
 }
 
 fn browser_args(block_ads: bool) -> String {
@@ -196,6 +206,80 @@ fn low_mem_platform(pw: tauri::webview::PlatformWebview, low: bool) {
 }
 #[cfg(not(windows))]
 fn low_mem_platform(_pw: tauri::webview::PlatformWebview, _low: bool) {}
+
+/// Pergunta ao WebView2 quais processos existem e qual deles mostra cada conta.
+/// A resposta chega em instantes (assíncrona) e fica guardada no estado.
+#[cfg(windows)]
+fn refresh_process_map(app: &AppHandle) {
+    use webview2_com::{
+        GetProcessExtendedInfosCompletedHandler,
+        Microsoft::Web::WebView2::Win32::{ICoreWebView2Environment13, ICoreWebView2FrameInfo2, ICoreWebView2_20},
+    };
+    use windows_core::Interface;
+
+    if let Some(st) = app.try_state::<AppState>() {
+        st.procs.lock().unwrap().frames.clear();
+    }
+    // 1) frame principal de cada conta (na grade ou em janela destacada)
+    for (label, wv) in app.webviews() {
+        let Some(id) = label.strip_prefix("acc-").or_else(|| label.strip_prefix("win-")).map(str::to_string) else { continue };
+        let app2 = app.clone();
+        let _ = wv.with_webview(move |pw| unsafe {
+            let Ok(core) = pw.controller().CoreWebView2() else { return };
+            let Ok(c20) = core.cast::<ICoreWebView2_20>() else { return };
+            let mut fid = 0u32;
+            if c20.FrameId(&mut fid).is_ok() {
+                if let Some(st) = app2.try_state::<AppState>() {
+                    st.procs.lock().unwrap().frames.insert(fid, id);
+                }
+            }
+        });
+    }
+    // 2) processos do navegador e os frames de cada um (roda depois do passo 1, na mesma fila)
+    let Some(ui) = app.get_webview("ui") else { return };
+    let app2 = app.clone();
+    let _ = ui.with_webview(move |pw| unsafe {
+        let Ok(env13) = pw.environment().cast::<ICoreWebView2Environment13>() else { return };
+        let handler = GetProcessExtendedInfosCompletedHandler::create(Box::new(move |res, infos| {
+            res?;
+            let Some(infos) = infos else { return Ok(()) };
+            let Some(st) = app2.try_state::<AppState>() else { return Ok(()) };
+            let mut ps = st.procs.lock().unwrap();
+            let mut renderers = HashMap::new();
+            let mut all = Vec::new();
+            unsafe {
+                let mut count = 0u32;
+                infos.Count(&mut count)?;
+                for i in 0..count {
+                    let info = infos.GetValueAtIndex(i)?;
+                    let mut pid = 0i32;
+                    info.ProcessInfo()?.ProcessId(&mut pid)?;
+                    all.push(pid as u32);
+                    let it = info.AssociatedFrameInfos()?.GetIterator()?;
+                    let mut has = windows_core::BOOL::default();
+                    it.HasCurrent(&mut has)?;
+                    while has.as_bool() {
+                        if let Ok(f2) = it.GetCurrent()?.cast::<ICoreWebView2FrameInfo2>() {
+                            let mut fid = 0u32;
+                            if f2.FrameId(&mut fid).is_ok() {
+                                if let Some(acc) = ps.frames.get(&fid) {
+                                    renderers.insert(pid as u32, acc.clone());
+                                }
+                            }
+                        }
+                        it.MoveNext(&mut has)?;
+                    }
+                }
+            }
+            ps.renderers = renderers;
+            ps.all = all;
+            Ok(())
+        }));
+        let _ = env13.GetProcessExtendedInfos(&handler);
+    });
+}
+#[cfg(not(windows))]
+fn refresh_process_map(_app: &AppHandle) {}
 
 fn mark_dirty(app: &AppHandle) {
     if let Some(st) = app.try_state::<AppState>() {
@@ -256,13 +340,9 @@ async fn open_account(
     if app.get_webview(&acc_label(&id)).is_some() {
         return Ok(());
     }
+    let _ = (&state, block_ads); // o bloqueio de anúncio vale pro navegador todo (decidido ao abrir o app)
     let window = app.get_window("main").ok_or("janela principal não encontrada")?;
-    let dir = profile_dir(&app, &id)?;
-    let args = {
-        let mut map = state.args.lock().unwrap();
-        // se o perfil ainda pode estar vivo (ex.: janela destacada), reaproveita os mesmos args
-        map.entry(id.clone()).or_insert_with(|| browser_args(block_ads)).clone()
-    };
+    let args = global_args(&app);
 
     let mut last_err = String::new();
     for attempt in 0..5 {
@@ -271,7 +351,7 @@ async fn open_account(
         }
         let (app2, id2) = (app.clone(), id.clone());
         let builder = WebviewBuilder::new(acc_label(&id), WebviewUrl::External(url.clone()))
-            .data_directory(dir.clone())
+            .profile_identifier(profile_id(&id))
             .additional_browser_args(&args)
             .zoom_hotkeys_enabled(true)
             .on_navigation(move |u| {
@@ -305,8 +385,7 @@ async fn close_account(app: AppHandle, state: tauri::State<'_, AppState>, id: St
             let _ = w.destroy();
         }
     }
-    // na próxima vez que ligar, usa os args atuais (ex.: bloqueio de anúncio ligado/desligado)
-    state.args.lock().unwrap().remove(&id);
+    let _ = &state;
     forget_view(&app, &id);
     mark_dirty(&app);
     Ok(())
@@ -422,13 +501,13 @@ async fn detach(
     if let Some(w) = app.get_webview(&acc_label(&id)) {
         let _ = w.close();
     }
-    let dir = profile_dir(&app, &id)?;
-    let args = state.args.lock().unwrap().entry(id.clone()).or_insert_with(|| browser_args(block_ads)).clone();
+    let _ = (&state, block_ads);
+    let args = global_args(&app);
     let (app2, id2) = (app.clone(), id.clone());
     let win = WebviewWindowBuilder::new(&app, win_label(&id), WebviewUrl::External(url.clone()))
         .title(format!("{name} — IdleBox"))
         .inner_size(1100.0, 760.0)
-        .data_directory(dir)
+        .profile_identifier(profile_id(&id))
         .additional_browser_args(&args)
         .on_navigation(move |u| {
             remember_url(&app2, &id2, u);
@@ -460,82 +539,44 @@ fn close_detached(app: AppHandle, id: String) {
     }
 }
 
-/// Memória/CPU por conta: soma os processos do WebView2 que usam a pasta de perfil da conta.
-/// Varredura completa (lendo a linha de comando de todos os processos) só a cada 15 s
-/// ou quando alguma conta abriu/fechou; no resto do tempo atualiza só os pids já conhecidos.
+/// Memória/CPU por conta: o WebView2 diz qual processo mostra cada conta (mapa atualizado
+/// a cada 10 s ou quando alguma conta abre/fecha); aqui só lemos memória/CPU desses processos.
 #[tauri::command]
 async fn metrics(app: AppHandle, state: tauri::State<'_, AppState>, ids: Vec<String>) -> Result<Metrics, String> {
     let ncpu = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64;
     let me = sysinfo::get_current_pid().ok();
-    let mut pc = state.procs.lock().unwrap();
-    let pc = &mut *pc;
-
     let dirty = state.dirty.swap(false, Ordering::Relaxed);
-    let stale = pc.last_scan.map_or(true, |t| t.elapsed() > Duration::from_secs(15));
+    let stale = state.procs.lock().unwrap().last_scan.map_or(true, |t| t.elapsed() > Duration::from_secs(10));
     if dirty || stale {
-        let base = local_root(&app)?.to_string_lossy().to_lowercase();
-        let root = profiles_root(&app)?.to_string_lossy().to_lowercase();
-        pc.sys.refresh_processes_specifics(
-            ProcessesToUpdate::All,
-            true,
-            ProcessRefreshKind::nothing().with_memory().with_cpu().with_cmd(UpdateKind::OnlyIfNotSet),
-        );
-        pc.pids.clear();
-        let sep = MAIN_SEPARATOR;
-        for (pid, p) in pc.sys.processes() {
-            let name = p.name().to_string_lossy().to_lowercase();
-            if !(name.contains("msedgewebview2") || name.contains("webkit")) {
-                continue;
-            }
-            let cmd = p.cmd().iter().map(|s| s.to_string_lossy()).collect::<Vec<_>>().join(" ").to_lowercase();
-            if !cmd.contains(&base) {
-                continue;
-            }
-            // processos da interface (EBWebView do app) contam só no total
-            let Some(pos) = cmd.find(&root) else {
-                pc.pids.insert(*pid, String::new());
-                continue;
-            };
-            // ...\perfis\<id>\EBWebView  -> pega o <id>
-            let rest = &cmd[pos + root.len()..];
-            let rest = rest.strip_prefix(sep).unwrap_or(rest);
-            let id: String = rest.chars().take_while(|c| *c != sep && *c != '"' && *c != ' ').collect();
-            if !id.is_empty() {
-                pc.pids.insert(*pid, id);
-            }
-        }
-        pc.last_scan = Some(Instant::now());
-    } else {
-        let mut list: Vec<Pid> = pc.pids.keys().copied().collect();
-        list.extend(me);
-        pc.sys.refresh_processes_specifics(
-            ProcessesToUpdate::Some(&list),
-            true,
-            ProcessRefreshKind::nothing().with_memory().with_cpu(),
-        );
+        state.procs.lock().unwrap().last_scan = Some(Instant::now());
+        refresh_process_map(&app); // a resposta chega em instantes; por ora usa o mapa anterior
     }
 
-    let wanted: HashMap<String, &String> = ids.iter().map(|i| (i.to_lowercase(), i)).collect();
-    let mut per: HashMap<String, (f64, f64)> = HashMap::new();
+    let mut guard = state.procs.lock().unwrap();
+    let ps = &mut *guard;
+    let mut list: Vec<Pid> = ps.all.iter().map(|p| Pid::from_u32(*p)).collect();
+    list.extend(me);
+    ps.sys.refresh_processes_specifics(ProcessesToUpdate::Some(&list), true, ProcessRefreshKind::nothing().with_memory().with_cpu());
+
     let mut total = 0f64;
     let mut total_cpu = 0f64;
-    if let Some(p) = me.and_then(|m| pc.sys.process(m)) {
-        total += p.memory() as f64 / 1_048_576.0;
-        total_cpu += p.cpu_usage() as f64 / ncpu;
-    }
-    for (pid, id) in &pc.pids {
-        let Some(p) = pc.sys.process(*pid) else { continue };
+    let mut per: HashMap<&str, (f64, f64)> = HashMap::new();
+    for pid in &list {
+        let Some(p) = ps.sys.process(*pid) else { continue };
         let mem = p.memory() as f64 / 1_048_576.0;
         let cpu = p.cpu_usage() as f64 / ncpu;
         total += mem;
         total_cpu += cpu;
-        if let Some(orig) = wanted.get(id) {
-            let e = per.entry((*orig).clone()).or_default();
+        if let Some(acc) = ps.renderers.get(&pid.as_u32()) {
+            let e = per.entry(acc.as_str()).or_default();
             e.0 += mem;
             e.1 += cpu;
         }
     }
-    let items = per.into_iter().map(|(id, (mem_mb, cpu))| AccMetric { id, mem_mb, cpu }).collect();
+    let items = ids
+        .iter()
+        .filter_map(|id| per.get(id.as_str()).map(|(m, c)| AccMetric { id: id.clone(), mem_mb: *m, cpu: *c }))
+        .collect();
     Ok(Metrics { items, total_mb: total, total_cpu })
 }
 
@@ -654,13 +695,13 @@ async fn open_extra(
 ) -> Result<(), String> {
     check_id(&id)?;
     let url = parse_url(&url)?;
-    let dir = profile_dir(&app, &id)?;
-    let args = state.args.lock().unwrap().entry(id.clone()).or_insert_with(|| browser_args(block_ads)).clone();
+    let _ = block_ads;
+    let args = global_args(&app);
     let n = state.extra_seq.fetch_add(1, Ordering::Relaxed);
     WebviewWindowBuilder::new(&app, format!("x-{id}-{n}"), WebviewUrl::External(url))
         .title(format!("{title} — IdleBox"))
         .inner_size(1000.0, 740.0)
-        .data_directory(dir)
+        .profile_identifier(profile_id(&id))
         .additional_browser_args(&args)
         .build()
         .map_err(|e| e.to_string())?;
@@ -708,15 +749,24 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
 #[tauri::command]
 async fn clear_profile(app: AppHandle, id: String) -> Result<(), String> {
     check_id(&id)?;
-    let dir = profiles_root(&app)?.join(&id);
-    // o WebView2 demora um pouco pra soltar os arquivos depois de fechar
-    for _ in 0..10 {
-        if !dir.exists() || std::fs::remove_dir_all(&dir).is_ok() {
-            return Ok(());
+    // o WebView2 demora um pouco pra soltar o perfil depois de fechar a conta
+    #[cfg(windows)]
+    {
+        let mut last = String::new();
+        for _ in 0..10 {
+            match app.remove_profile(profile_id(&id)).await {
+                Ok(()) => return Ok(()),
+                Err(e) => last = e.to_string(),
+            }
+            sleep_ms(500).await;
         }
-        std::thread::sleep(Duration::from_millis(500));
+        Err(format!("não consegui apagar o login agora ({last})"))
     }
-    Err("não consegui apagar a pasta do perfil (ainda em uso)".into())
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        Ok(())
+    }
 }
 
 fn main() {
@@ -732,6 +782,16 @@ fn main() {
         ))
         .manage(AppState { close_to_tray: AtomicBool::new(true), ..Default::default() })
         .setup(move |app| {
+            // argumentos do navegador (iguais pra todos, senão o WebView2 não deixa dividir o mesmo navegador)
+            let cfg = load_config(app.handle().clone());
+            let block_ads = cfg["settings"]["blockAds"].as_bool().unwrap_or(true);
+            *app.state::<AppState>().args.lock().unwrap() = browser_args(block_ads);
+            // a 0.4.0 guardava uma pasta de navegador por conta: não é mais usada
+            if let Ok(old) = local_root(app.handle()).map(|d| d.join("perfis")) {
+                std::thread::spawn(move || { let _ = std::fs::remove_dir_all(old); });
+            }
+            let ui_args = global_args(app.handle());
+
             let win = tauri::window::WindowBuilder::new(app, "main")
                 .title("IdleBox")
                 .inner_size(1600.0, 950.0)
@@ -740,7 +800,9 @@ fn main() {
                 .build()?;
             let size = win.inner_size()?.to_logical::<f64>(win.scale_factor()?);
             win.add_child(
-                WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())).auto_resize(),
+                WebviewBuilder::new("ui", WebviewUrl::App("index.html".into()))
+                    .additional_browser_args(&ui_args)
+                    .auto_resize(),
                 LogicalPosition::new(0.0, 0.0),
                 size,
             )?;

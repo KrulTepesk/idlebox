@@ -1028,7 +1028,7 @@ $$('#layoutSeg button').forEach((b) => (b.onclick = () => {
 }));
 $('#setAds').onchange = (e) => {
   cfg.settings.blockAds = e.target.checked; save(); applySettingsUI();
-  toast('Vale quando cada conta ligar de novo', 'info');
+  toast('Vale quando o IdleBox reiniciar', 'info');
 };
 $('#setEco').onchange = (e) => {
   cfg.settings.eco = e.target.checked; save(); applySettingsUI(); scheduleLayout();
