@@ -33,7 +33,8 @@ NOVIDADES.txt  texto das novidades da próxima versão
 
 ### Publicar uma versão nova
 1. Edite o `NOVIDADES.txt`.
-2. Crie a tag e envie: `git tag v0.4.1 && git push origin v0.4.1`
+2. Na aba **Actions** > **Publicar versão** > **Run workflow**, digite a versão (ex.: `0.4.1`).
+   (Ou crie e envie uma tag: `git tag v0.4.1 && git push origin v0.4.1`.)
 3. O GitHub Actions compila o `.exe` e o `.apk`, cria a Release e atualiza o `versao.json`.
    Em até 1 hora os apps de todo mundo avisam que tem versão nova.
 

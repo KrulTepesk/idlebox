@@ -1,6 +1,9 @@
 # Publica uma versão nova do IdleBox (PC + Android).
 #
-# Como usar: crie e envie uma tag "vX.Y.Z" (ex.: v0.4.1). O GitHub:
+# Como usar (qualquer um dos dois):
+#   - aba Actions > "Publicar versão" > Run workflow > digite a versão (ex.: 0.4.1); ou
+#   - crie e envie uma tag "vX.Y.Z" (ex.: v0.4.1).
+# O GitHub:
 #   1. compila o .exe do Windows e o .apk do Android com essa versão;
 #   2. cria a Release com os dois arquivos;
 #   3. atualiza o versao.json, que os apps leem a cada 1 hora pra saber que tem versão nova.
@@ -12,9 +15,18 @@ name: Publicar versão
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão nova (ex.: 0.4.1)"
+        required: true
 
 permissions:
   contents: write
+
+env:
+  # tag da versão: vem do botão (v + versão digitada) ou da tag enviada
+  TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.versao) || github.ref_name }}
 
 jobs:
   windows:
@@ -28,7 +40,7 @@ jobs:
       - name: Versão da tag no app
         shell: pwsh
         run: |
-          $v = "${{ github.ref_name }}".TrimStart("v")
+          $v = "$env:TAG".TrimStart("v")
           (Get-Content desktop/src-tauri/Cargo.toml) -replace '^version = ".*"', "version = `"$v`"" | Set-Content desktop/src-tauri/Cargo.toml
           (Get-Content desktop/src-tauri/tauri.conf.json) -replace '"version": ".*"', "`"version`": `"$v`"" | Set-Content desktop/src-tauri/tauri.conf.json
       - name: Compilar
@@ -66,7 +78,7 @@ jobs:
           IDLEBOX_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease -PappVersion="${GITHUB_REF_NAME#v}"
+          ./gradlew assembleRelease -PappVersion="${TAG#v}"
           cp app/build/outputs/apk/release/*.apk ../IdleBox.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -87,18 +99,19 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: IdleBox ${{ github.ref_name }}
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: IdleBox ${{ env.TAG }}
           body_path: NOVIDADES.txt
           files: |
             out/IdleBox.exe
             out/IdleBox.apk
       - name: Atualizar versao.json
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          V="${TAG#v}"
           IFS=. read -r MA MI PA <<< "$V"
           CODE=$((10#${MA:-0} * 10000 + 10#${MI:-0} * 100 + 10#${PA:-0}))
-          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
           python3 - "$V" "$CODE" "$BASE" <<'PY'
           import hashlib, json, sys
           v, code, base = sys.argv[1], int(sys.argv[2]), sys.argv[3]
@@ -115,5 +128,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add versao.json
-          git commit -m "versao.json: ${GITHUB_REF_NAME}"
+          git commit -m "versao.json: ${TAG}"
           git push origin main
