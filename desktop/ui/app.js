@@ -952,7 +952,13 @@ async function askUpdate() {
     await invoke('install_update');
   } catch (e) {
     updating = false;
-    toast('Atualização falhou: ' + e, 'err');
+    const go = await ask({
+      title: 'A atualização não terminou',
+      text: `Motivo: ${e}\n\nO IdleBox continua na versão ${updateInfo?.current || 'atual'}, nada foi perdido. ` +
+        'Você pode baixar a versão nova na página do GitHub e trocar o IdleBox.exe na pasta do app.',
+      okLabel: 'Abrir página de download',
+    });
+    if (go) invoke('open_releases').catch(() => {});
   }
 }
 

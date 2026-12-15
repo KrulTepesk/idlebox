@@ -1,1 +1,1 @@
-Todas as contas agora dividem um único navegador: no Gerenciador de Tarefas aparece um grupo só, em vez de um por conta, e o app gasta menos memória. Atenção: depois de atualizar, é preciso entrar de novo na conta de cada jogo (uma vez só).
+Atualização automática mais confiável: o IdleBox fecha e um ajudante troca o arquivo e abre a versão nova. Se algo der errado, aparece o motivo e um botão pra baixar na mão. Inclui também a novidade da 0.4.1: todas as contas num navegador só (é preciso entrar de novo na conta de cada jogo uma vez).

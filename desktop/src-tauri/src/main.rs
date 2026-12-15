@@ -831,7 +831,7 @@ fn main() {
             load_config, save_config, open_account, close_account, layout, reload, set_zoom,
             set_muted, optimize, detach, close_detached, metrics, clear_profile, probe, alert,
             autostart_get, autostart_set, set_close_to_tray, open_extra,
-            update::check_update, update::install_update, update::app_version
+            update::check_update, update::install_update, update::app_version, update::open_releases
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o IdleBox");
