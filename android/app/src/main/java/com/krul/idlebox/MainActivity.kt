@@ -29,12 +29,16 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.ImageView
 import android.widget.Toast
+import android.app.PictureInPictureParams
+import android.content.res.Configuration
+import android.util.Rational
 
 class MainActivity : Activity() {
-    private val handler = Handler(Looper.getMainLooper())
-    private val tiles = LinkedHashMap<String, Tile>()
-    private lateinit var tileLayout: TileLayout
+    internal val handler = Handler(Looper.getMainLooper())
+    internal val tiles = LinkedHashMap<String, Tile>()
+    internal lateinit var tileLayout: TileLayout
     private lateinit var chips: LinearLayout
     private lateinit var chipScroll: HorizontalScrollView
     private lateinit var subtitle: TextView
@@ -45,10 +49,12 @@ class MainActivity : Activity() {
     private lateinit var updateBar: LinearLayout
     private lateinit var updateBarTitle: TextView
     private lateinit var updateBarSub: TextView
+    private lateinit var topBar: LinearLayout
+    internal var inPip = false
     private var updating = false
     private var updateInfo: Updater.Info? = null
     private var lastUpdateCheck = 0L
-    private var summaryOpen = false
+    internal var summaryOpen = false
     private var lastTick = System.currentTimeMillis()
     private var lastMemCheck = 0L
     private var lastLowMemOpt = 0L
@@ -56,15 +62,21 @@ class MainActivity : Activity() {
     private var lastServiceCount = -1
 
     val selectedId: String? get() = Store.settings.selected
-    private val st get() = Store.settings
+    internal val st get() = Store.settings
 
     // ======================================================== ciclo de vida
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isDebuggable()) Demo.seedIfAsked(this, intent)
         Store.load(this)
+        if (isDebuggable()) Demo.applyExtras(intent)
+        Temas.usar(st.theme)
+        I18n.usar(st.lang)
+        Cofre.load(this)
         KeepAliveService.channels(this)
         edgeToEdge()
+        applyWindowColors()
         setContentView(buildUi())
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
@@ -77,8 +89,50 @@ class MainActivity : Activity() {
         if (st.selected == null) st.selected = Store.accounts.firstOrNull()?.id
         renderAll()
         lastUpdateCheck = System.currentTimeMillis() - 3_600_000L + 15_000L // primeira checagem 15 s depois de abrir
-        handler.postDelayed({ maybeShowChangelog() }, 1500)
+        if (!(isDebuggable() && intent.hasExtra("abrir"))) handler.postDelayed({ maybeShowChangelog() }, 1500)
         handler.postDelayed(tick, 2000)
+        if (isDebuggable()) Demo.preview(this, intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (isDebuggable()) {
+            val change = intent.hasExtra("tema") || intent.hasExtra("view") || intent.hasExtra("lang")
+            Demo.applyExtras(intent)
+            if (change) { I18n.usar(st.lang); summaryOpen = false; applyTheme(st.theme) }
+            Demo.preview(this, intent)
+        }
+    }
+
+    internal fun isDebuggable() = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+    @Suppress("DEPRECATION")
+    private fun applyWindowColors() {
+        window.statusBarColor = C.SURFACE
+        window.navigationBarColor = if (Temas.atual.dock) C.SURFACE else C.BG
+        if (Build.VERSION.SDK_INT >= 30) {
+            val light = Temas.atual.light
+            window.insetsController?.setSystemBarsAppearance(
+                if (light) (android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) else 0,
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+            )
+        }
+    }
+
+    /** Troca o visual na hora, sem fechar as contas. */
+    fun applyTheme(id: String) {
+        st.theme = id
+        Temas.usar(id)
+        Store.save()
+        val ts = tiles.values.toList()
+        ts.forEach { (it.parent as? ViewGroup)?.removeView(it) }
+        applyWindowColors()
+        setContentView(buildUi())
+        // mantém a ordem da barra de contas
+        Store.accounts.mapNotNull { tiles[it.id] }.forEach { t -> tileLayout.addView(t); t.restyle() }
+        renderAll()
+        renderUpdateBar()
     }
 
     override fun onDestroy() {
@@ -92,6 +146,23 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         Store.writeNow()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        onDocResult(requestCode, resultCode, data)
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        inPip = isInPictureInPictureMode
+        val vis = if (inPip) View.GONE else View.VISIBLE
+        topBar.visibility = vis
+        chipScroll.visibility = vis
+        if (inPip) updateBar.visibility = View.GONE else renderUpdateBar()
+        tileLayout.only = inPip
+        renderAll()
     }
 
     @Deprecated("Deprecated in Java")
@@ -147,10 +218,11 @@ class MainActivity : Activity() {
             setPadding(dp(14), 0, dp(6), 0)
             setBackgroundColor(C.SURFACE)
         }
-        top.addView(FrameLayout(this).apply {
-            background = bg(Color.parseColor("#1E1633"), 10f, context)
-            addView(icon(R.drawable.ic_stat, C.ORANGE, 18), FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER))
-        }, lp(dp(34), dp(34)))
+        topBar = top
+        top.addView(ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            contentDescription = "IdleBox"
+        }, lp(dp(36), dp(36)))
         val titles = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), 0, 0, 0)
@@ -168,8 +240,8 @@ class MainActivity : Activity() {
         root.addView(top, lp(MATCH, dp(58)))
 
         // ---- faixa de atualização (aparece quando sai versão nova; um toque atualiza)
-        updateBarTitle = text("", 13.5f, Color.parseColor("#DCFCE7"), true)
-        updateBarSub = text("toque aqui pra atualizar agora", 12f, Color.parseColor("#86EFAC")).apply { setPadding(0, dp(3), 0, 0) }
+        updateBarTitle = text("", 13.5f, if (Temas.atual.light) Color.parseColor("#14532D") else Color.parseColor("#DCFCE7"), true)
+        updateBarSub = text("toque aqui pra atualizar agora", 12f, if (Temas.atual.light) Color.parseColor("#166534") else Color.parseColor("#86EFAC")).apply { setPadding(0, dp(3), 0, 0) }
         updateBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -202,8 +274,10 @@ class MainActivity : Activity() {
             setBackgroundColor(C.SURFACE)
             addView(chips, ViewGroup.LayoutParams(WRAP, MATCH))
         }
-        root.addView(chipScroll, lp(MATCH, dp(50)))
-        root.addView(View(this).apply { setBackgroundColor(C.LINE) }, lp(MATCH, 1))
+        if (!Temas.atual.dock) {
+            root.addView(chipScroll, lp(MATCH, dp(50)))
+            root.addView(View(this).apply { setBackgroundColor(C.LINE) }, lp(MATCH, 1))
+        }
 
         // ---- conteúdo
         val content = FrameLayout(this)
@@ -225,6 +299,12 @@ class MainActivity : Activity() {
         }
         content.addView(summaryScroll, FrameLayout.LayoutParams(MATCH, MATCH))
         root.addView(content, lp(MATCH, 0, 1f))
+        if (Temas.atual.dock) {
+            // Dock: as contas ficam numa barra embaixo
+            root.addView(View(this).apply { setBackgroundColor(C.LINE) }, lp(MATCH, 1))
+            chipScroll.setBackgroundColor(C.SURFACE)
+            root.addView(chipScroll, lp(MATCH, dp(62)))
+        }
         return root
     }
 
@@ -246,18 +326,25 @@ class MainActivity : Activity() {
         for (a in Store.accounts) {
             val t = tiles[a.id]
             val sel = a.id == selectedId
+            val av = Temas.atual.avatars
             val chip = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), 0, dp(14), 0)
-                background = ripple(bg(if (sel) C.ACCENT_SOFT else C.SURFACE2, 18f, context, if (sel) Color.parseColor("#808B5CF6") else C.LINE))
+                setPadding(dp(if (av) 5 else 12), 0, dp(14), 0)
+                background = ripple(bg(if (sel) C.ACCENT_SOFT else C.SURFACE2, 18f, context, if (sel) C.ACCENT_LINE else C.LINE, if (Temas.atual.id == "pixel") 2f else 1f))
             }
             val color = when {
-                t == null || !t.running -> Color.parseColor("#3A3F4B")
+                t == null || !t.running -> C.MUTED
                 t.state != null || t.wDownSince > 0 || t.wOffline -> C.WARN
                 else -> C.OK
             }
-            chip.addView(dot(color))
+            if (av) {
+                chip.addView(FrameLayout(this).apply {
+                    addView(avatar(iniciais(a.name), 28, if (t?.running == true) corDe(a.id) else C.SURFACE3, if (t?.running == true) Color.parseColor("#0B0D18") else C.TEXT2),
+                        FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+                    addView(dot(color, 9).apply { layoutParams = FrameLayout.LayoutParams(dp(9), dp(9), Gravity.END or Gravity.TOP) })
+                }, lp(dp(32), dp(32)))
+            } else chip.addView(dot(color))
             chip.addView(text(a.name, 13f, if (sel) C.TEXT else C.TEXT2, sel).apply {
                 layoutParams = lp(WRAP, WRAP).apply { marginStart = dp(8) }
             })
@@ -268,7 +355,7 @@ class MainActivity : Activity() {
             }
             chip.setOnLongClickListener { accountMenu(a); true }
             if (sel) selChip = chip
-            chips.addView(chip, lp(WRAP, dp(36)).apply { marginEnd = dp(8) })
+            chips.addView(chip, lp(WRAP, dp(if (av) 40 else 36)).apply { marginEnd = dp(8) })
         }
         chips.addView(iconButton(R.drawable.ic_plus, "Adicionar", C.TEXT, sizeDp = 36) { addMenu() }.apply {
             background = ripple(bg(Color.TRANSPARENT, 18f, context, C.LINE2))
@@ -292,8 +379,8 @@ class MainActivity : Activity() {
         emptyView.visibility = if (anyRunning || summaryOpen) View.GONE else View.VISIBLE
         if (anyRunning) return
         emptyView.addView(FrameLayout(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#24F97316"), Color.parseColor("#2E8B5CF6"))).apply { cornerRadius = dp(18).toFloat() }
-            addView(icon(R.drawable.ic_gamepad, C.TEXT, 30), FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
+            background = bg(C.ACCENT_SOFT, 18f, context)
+            addView(icon(R.drawable.ic_gamepad, C.ACCENT, 30), FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
         }, lp(dp(64), dp(64)))
         val noGames = Store.games.isEmpty()
         emptyView.addView(text(if (noGames) "Bem-vindo ao IdleBox" else "Nenhuma conta ligada", 18f, C.TEXT, true).apply { setPadding(0, dp(16), 0, dp(6)) })
@@ -310,7 +397,7 @@ class MainActivity : Activity() {
         val am = getSystemService(ActivityManager::class.java)
         val mi = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         val free = mi.availMem / 1048576.0
-        subtitle.text = "$on de ${Store.accounts.size} ligadas · app ${if (appMemMb > 0) fmtMB(appMemMb) else "—"} · livre ${fmtMB(free)}"
+        subtitle.text = I18n.tr("$on de ${Store.accounts.size} ligadas · app ${if (appMemMb > 0) fmtMB(appMemMb) else "—"} · livre ${fmtMB(free)}")
     }
 
     // ======================================================== contas
@@ -390,7 +477,7 @@ class MainActivity : Activity() {
         optimize(cand, "otimizada sozinha ($reason)")
     }
 
-    private fun updateService() {
+    internal fun updateService() {
         val n = tiles.values.count { it.running }
         if (n == lastServiceCount) return
         lastServiceCount = n
@@ -410,7 +497,7 @@ class MainActivity : Activity() {
                 any = true
                 t.acc.day().dayMs += dt
                 if (t.state != null) continue
-                if (st.watch && now - t.wLast > st.watchSec * 1000L) watch(t)
+                if ((st.watch || needsProbe(t.acc)) && now - t.wLast > st.watchSec * 1000L) watch(t)
                 if (t.wDownSince == 0L && t.acc.restartHours > 0 && now - t.lastOpt > t.acc.restartHours * 3_600_000L) {
                     optimize(t, "reinício programado (${t.acc.restartHours} h)")
                 }
@@ -430,6 +517,7 @@ class MainActivity : Activity() {
                 }
                 Store.save()
             }
+            try { runSchedule() } catch (_: Exception) { }
             if (now - lastUpdateCheck > 3_600_000L) { lastUpdateCheck = now; checkUpdate(false) }
             updateSubtitle()
             if (summaryOpen) renderSummary()
@@ -444,9 +532,11 @@ class MainActivity : Activity() {
         if (t.wBusy) return
         t.wBusy = true
         t.wLast = System.currentTimeMillis()
-        t.probe(dropWords(t.acc)) { res ->
+        t.probe(dropWords(t.acc), triggersOf(t.acc), Store.game(t.acc.gameId)?.fields ?: emptyList()) { res ->
             t.wBusy = false
             if (!t.running || t.state != null) return@probe
+            if (res.alive) handleProbeExtras(t, res)
+            if (!st.watch) return@probe
             val a = t.acc
             val gname = Store.game(a.gameId)?.name ?: ""
             if (res.alive && !res.online) {
@@ -481,7 +571,7 @@ class MainActivity : Activity() {
             if (t.wAttempts >= 4 && !t.wAlerted) {
                 t.wAlerted = true
                 Store.log(a, "não voltou depois de 3 tentativas: precisa de você", "err")
-                Alerts.send(this, "🛑 ${a.name} precisa de você", "$gname · $why. Tentei recuperar 3 vezes e não voltou.")
+                Alerts.send(this, "🛑 ${a.name} precisa de você", "$gname · $why. Tentei recuperar 3 vezes e não voltou.", shot = if (st.alertShot) capturar(t.webView) else null)
             }
             refreshChips()
             if (t.wAttempts % 2 == 1 && res.alive) t.reload() else optimize(t, "reaberta pelo vigia")
@@ -507,8 +597,8 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = bg(C.SURFACE, 12f, context, C.LINE)
             addView(FrameLayout(context).apply {
-                background = bg(if (bad) Color.parseColor("#24EF4444") else C.ACCENT_SOFT, 10f, context)
-                addView(icon(res, if (bad) Color.parseColor("#FCA5A5") else Color.parseColor("#C4B5FD"), 18), FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER))
+                background = bg(if (bad) alpha(C.BAD, 0x24) else C.ACCENT_SOFT, 10f, context)
+                addView(icon(res, if (bad) C.BAD_TEXT else C.ACCENT, 18), FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER))
             }, lp(dp(36), dp(36)))
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
@@ -528,9 +618,9 @@ class MainActivity : Activity() {
             kpi(R.drawable.ic_clock, "Farmando hoje", fmtDur(ms), "todas somadas"),
         ), lp(MATCH, WRAP).apply { bottomMargin = dp(10) })
         summaryBox.addView(row(
-            kpi(R.drawable.ic_sparkles, "Otimizações hoje", "$opt"),
+            kpi(R.drawable.ic_gauge, "Otimizações hoje", "$opt"),
             kpi(R.drawable.ic_shield, "Quedas hoje", "$drops",
-                if (downNow > 0) "$downNow recuperando agora" else if (drops > 0) "todas recuperadas" else "nenhuma 🎉", downNow > 0),
+                if (downNow > 0) "$downNow recuperando agora" else if (drops > 0) "todas recuperadas" else "nenhuma", downNow > 0),
         ), lp(MATCH, WRAP).apply { bottomMargin = dp(16) })
 
         if (accs.isEmpty()) { summaryBox.addView(text("Nenhuma conta ainda.", 13f, C.MUTED)); return }
@@ -550,7 +640,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(10), dp(8), dp(10))
                 background = ripple(bg(Color.TRANSPARENT, 0f, context))
-                addView(avatar(Store.game(a.gameId)?.name ?: "?", 30))
+                addView(avatar(iniciais(a.name), 30, if (t?.running == true) corDe(a.id) else C.SURFACE3, if (t?.running == true) Color.parseColor("#0B0D18") else C.TEXT2))
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(10), 0, dp(6), 0)
@@ -559,9 +649,10 @@ class MainActivity : Activity() {
                         gravity = Gravity.CENTER_VERTICAL
                         addView(text(a.name, 14f, C.TEXT, true))
                         addView(dot(stColor, 7).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8) })
-                        addView(text(stTxt, 12f, if (stColor == C.BAD) Color.parseColor("#FCA5A5") else C.TEXT2).apply { setPadding(dp(5), 0, 0, 0) })
+                        addView(text(stTxt, 12f, if (stColor == C.BAD) C.BAD_TEXT else C.TEXT2).apply { setPadding(dp(5), 0, 0, 0) })
                     })
                     addView(text("hoje ${fmtDur(d.dayMs)} · ${d.dayOpt} otimiz. · ${d.dayDrops} quedas", 12f, C.TEXT2).apply { setPadding(0, dp(4), 0, 0) })
+                    dataLine(a, t)?.let { addView(text(it, 12f, C.OK).apply { setPadding(0, dp(4), 0, 0) }) }
                     if (last != null) addView(text("${last.t}  ${last.text}", 11.5f, C.MUTED).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, dp(3), 0, 0) })
                 }, lp(0, WRAP, 1f))
                 addView(pillButton(if (t?.running == true) "Ver" else "Ligar", if (t?.running == true) R.drawable.ic_layers else R.drawable.ic_play) {
@@ -578,7 +669,7 @@ class MainActivity : Activity() {
 
     // ======================================================== novidades (changelog)
 
-    private fun showChangelog(since: String?) {
+    internal fun showChangelog(since: String?) {
         val list = Changelog.load(this)
         val current = Updater.currentName(this)
         val updated = since != null && list.any { it.versao == current }
@@ -587,7 +678,7 @@ class MainActivity : Activity() {
             setPadding(dp(22), dp(8), dp(22), dp(16))
             setTextIsSelectable(true)
         }
-        dialog().setTitle(if (updated) "Atualizado para a v$current 🎉" else "Novidades")
+        dialog().setTitle(if (updated) "Atualizado para a v$current" else "Novidades")
             .setView(ScrollView(this).apply { addView(tv) })
             .setPositiveButton("Fechar", null)
             .setOnDismissListener { st.lastSeenVersion = current; Store.save() }
@@ -623,7 +714,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun renderUpdateBar() {
+    internal fun renderUpdateBar() {
         val info = updateInfo
         updateBar.visibility = if (info != null) View.VISIBLE else View.GONE
         if (info == null) return
@@ -657,9 +748,10 @@ class MainActivity : Activity() {
 
     // ======================================================== menus e formulários
 
-    private fun dialog(): AlertDialog.Builder = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+    internal fun dialog(): AlertDialog.Builder = Dlg(this,
+        if (Temas.atual.light) android.R.style.Theme_DeviceDefault_Light_Dialog_Alert else android.R.style.Theme_DeviceDefault_Dialog_Alert)
 
-    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+    internal fun toast(s: String) = Toast.makeText(this, I18n.tr(s), Toast.LENGTH_SHORT).show()
 
     fun accountMenu(a: Account) {
         val t = tiles[a.id]
@@ -672,12 +764,20 @@ class MainActivity : Activity() {
             items += (if (t?.muted == true) "Ativar som" else "Silenciar") to { t?.let { toggleMute(it) }; Unit }
         }
         g?.links?.forEach { l -> items += "Abrir ${l.name}" to { openLink(a, l) } }
+        items += "Dados do jogo" to { showGameData(a) }
+        if (on) items += "Acompanhar um número da tela" to { addField(a) }
+        items += "Login salvo…" to { vaultMenu(a) }
+        if (on) items += "Janela flutuante" to { enterFloating(a) }
+        val idx = Store.accounts.indexOf(a)
+        if (idx > 0) items += "Mover pra esquerda" to { moveAccount(a, -1) }
+        if (idx >= 0 && idx < Store.accounts.size - 1) items += "Mover pra direita" to { moveAccount(a, 1) }
         items += "Reiniciar a cada… (${if (a.restartHours > 0) "${a.restartHours} h" else "nunca"})" to { askRestart(a) }
         items += "Histórico" to { showHistory(a) }
         items += "Renomear" to { askText("Renomear conta", a.name) { a.name = it; Store.save(); tiles[a.id]?.refreshHeader(); renderAll() } }
         val logoutMsg = if (Profiles.supported) "Apaga cookies e dados salvos dessa conta."
             else "Seu WebView é antigo e não separa logins: isso vai deslogar TODAS as contas."
         items += "Sair do login (apagar cookies)" to { confirm("Sair do login de ${a.name}?", logoutMsg) { logout(a) } }
+        items += "Meu jogo não funciona" to { openReport(a) }
         items += "Apagar conta" to { confirm("Apagar ${a.name}?", "A conta será desligada e o login dela apagado.") { deleteAccount(a) } }
         items += (if (on) "Desligar" else "Ligar") to { if (on) stop(a.id) else start(a.id) }
         dialog().setTitle("${a.name} · ${g?.name ?: ""}")
@@ -716,6 +816,7 @@ class MainActivity : Activity() {
 
     private fun deleteAccount(a: Account) {
         stop(a.id)
+        Cofre.delete(a.id)
         Store.accounts.remove(a)
         if (st.selected == a.id) st.selected = Store.accounts.firstOrNull()?.id
         Store.save()
@@ -754,12 +855,12 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun confirm(title: String, msg: String, ok: () -> Unit) {
+    internal fun confirm(title: String, msg: String, ok: () -> Unit) {
         dialog().setTitle(title).setMessage(msg).setNegativeButton("Cancelar", null).setPositiveButton("Confirmar") { _, _ -> ok() }.show()
     }
 
     // ---- campos de formulário
-    private fun field(label: String, value: String, hint: String = "", multi: Boolean = false, number: Boolean = false, secret: Boolean = false, uri: Boolean = false): Pair<View, EditText> {
+    internal fun field(label: String, value: String, hint: String = "", multi: Boolean = false, number: Boolean = false, secret: Boolean = false, uri: Boolean = false): Pair<View, EditText> {
         val et = EditText(this).apply {
             setText(value)
             this.hint = hint
@@ -786,7 +887,7 @@ class MainActivity : Activity() {
         return box to et
     }
 
-    private fun switchRow(label: String, value: Boolean, hint: String = ""): Pair<View, Switch> {
+    internal fun switchRow(label: String, value: Boolean, hint: String = ""): Pair<View, Switch> {
         val sw = Switch(this).apply { isChecked = value }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -803,12 +904,12 @@ class MainActivity : Activity() {
         return row to sw
     }
 
-    private fun section(label: String): View = text(label.uppercase(), 11f, C.MUTED, true).apply {
+    internal fun section(label: String): View = text(I18n.tr(label).toString().uppercase(), 11f, C.MUTED, true).apply {
         letterSpacing = 0.06f
         setPadding(0, dp(18), 0, dp(4))
     }
 
-    private fun form(vararg views: View): ScrollView = ScrollView(this).apply {
+    internal fun form(vararg views: View): ScrollView = ScrollView(this).apply {
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(4), dp(20), dp(8))
@@ -816,13 +917,13 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun askText(title: String, value: String, ok: (String) -> Unit) {
+    internal fun askText(title: String, value: String, ok: (String) -> Unit) {
         val (box, et) = field("Nome", value)
         dialog().setTitle(title).setView(form(box)).setNegativeButton("Cancelar", null)
             .setPositiveButton("Salvar") { _, _ -> et.text.toString().trim().takeIf { it.isNotEmpty() }?.let(ok) }.show()
     }
 
-    private fun normUrl(u: String): String? {
+    internal fun normUrl(u: String): String? {
         var s = u.trim()
         if (s.isEmpty()) return null
         if (!s.startsWith("http://") && !s.startsWith("https://")) s = "https://$s"
@@ -851,9 +952,10 @@ class MainActivity : Activity() {
                 setOnClickListener { nameEt.setText(n); urlEt.setText(u) }
             }, lp(WRAP, WRAP).apply { marginEnd = dp(6) })
         }
-        chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipsRow) }
+        // (não reaproveitar chipScroll aqui: ele é a barra de contas da tela principal)
+        val catalogScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipsRow) }
         dialog().setTitle("Adicionar jogo")
-            .setView(form(text("Atalhos", 12f, C.TEXT2).apply { setPadding(0, dp(4), 0, dp(6)) }, chipScroll, nameBox, urlBox, deskRow))
+            .setView(form(text("Atalhos", 12f, C.TEXT2).apply { setPadding(0, dp(4), 0, dp(6)) }, catalogScroll, nameBox, urlBox, deskRow))
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Adicionar") { _, _ ->
                 val url = normUrl(urlEt.text.toString()) ?: return@setPositiveButton toast("Endereço inválido")
@@ -864,7 +966,7 @@ class MainActivity : Activity() {
             }.show()
     }
 
-    private fun editGame(g: Game) {
+    internal fun editGame(g: Game) {
         val (nameBox, nameEt) = field("Nome", g.name)
         val (urlBox, urlEt) = field("Endereço inicial", g.url, uri = true)
         val (deskRow, deskSw) = switchRow("Versão de computador", g.desktop, "Vale quando a conta reabrir")
@@ -873,8 +975,10 @@ class MainActivity : Activity() {
             "Wiki | https://wiki.exemplo.com", multi = true,
         )
         val (wordsBox, wordsEt) = field("Textos que mostram que caiu (separados por vírgula)", g.dropWords, "ex.: você foi desconectado", multi = true)
+        val (trigBox, trigEt) = field("Gatilhos de alerta (um por linha)", g.triggers, "inventário cheio\nvocê morreu\ncaptcha", multi = true)
+        val trigHint = text("Quando um desses textos aparecer na tela de qualquer conta desse jogo, você recebe um alerta (com print, se ligado). O IdleBox só avisa, não joga por você.", 11.5f, C.MUTED).apply { setPadding(0, dp(4), 0, 0) }
         dialog().setTitle("Editar ${g.name}")
-            .setView(form(nameBox, urlBox, deskRow, linksBox, wordsBox))
+            .setView(form(nameBox, urlBox, deskRow, linksBox, wordsBox, trigBox, trigHint))
             .setNegativeButton("Cancelar", null)
             .setNeutralButton("Apagar jogo") { _, _ ->
                 confirm("Apagar ${g.name}?", "Todas as contas desse jogo serão desligadas e o login delas apagado.") {
@@ -887,6 +991,7 @@ class MainActivity : Activity() {
                 normUrl(urlEt.text.toString())?.let { g.url = it }
                 g.desktop = deskSw.isChecked
                 g.dropWords = wordsEt.text.toString().trim()
+                g.triggers = trigEt.text.toString().trim()
                 g.links = linksEt.text.toString().lines().mapNotNull { line ->
                     val parts = line.split("|").map { it.trim() }
                     val url = normUrl(parts.last()) ?: return@mapNotNull null
@@ -896,7 +1001,7 @@ class MainActivity : Activity() {
             }.show()
     }
 
-    private fun openSettings() {
+    internal fun openSettings() {
         val (ecoRow, ecoSw) = switchRow("Modo econômico", st.eco, "Contas escondidas param de animar (o jogo continua)")
         val (adsRow, adsSw) = switchRow("Bloquear anúncios", st.blockAds)
         val (muteRow, muteSw) = switchRow("Silenciar tudo", st.muteAll)
@@ -913,14 +1018,14 @@ class MainActivity : Activity() {
         val test = pillButton("Enviar alerta de teste", R.drawable.ic_bell) {
             val err = Alerts.validate(discEt.text.toString(), tgtEt.text.toString())
             if (err != null) toast(err) else {
-                Alerts.send(this, "🔔 Teste do IdleBox", "Se você está vendo isso, os alertas estão funcionando.",
+                Alerts.send(this, "Teste do IdleBox", "Se você está vendo isso, os alertas estão funcionando.",
                     notifSw.isChecked, discEt.text.toString(), tgtEt.text.toString(), tgcEt.text.toString())
                 toast("Alerta de teste enviado")
             }
         }
         val pm = getSystemService(PowerManager::class.java)
         val battery = pillButton(
-            if (pm.isIgnoringBatteryOptimizations(packageName)) "Otimização de bateria: liberado ✓" else "Liberar da otimização de bateria",
+            if (pm.isIgnoringBatteryOptimizations(packageName)) "Otimização de bateria: liberado" else "Liberar da otimização de bateria",
             R.drawable.ic_shield,
         ) {
             try {
@@ -930,17 +1035,30 @@ class MainActivity : Activity() {
             }
         }
         val updateRow = pillButton("Procurar atualização", R.drawable.ic_download) { checkUpdate(true) }
-        val newsRow = pillButton("Ver novidades de cada versão", R.drawable.ic_sparkles) { showChangelog(null) }
+        val newsRow = pillButton("Ver novidades de cada versão", R.drawable.ic_news) { showChangelog(null) }
         val profileInfo = text(
-            if (Profiles.supported) "✓ Login separado por conta ativo." else "⚠ Seu Android System WebView é antigo: as contas dividem o mesmo login. Atualize na Play Store.",
-            12f, if (Profiles.supported) C.TEXT2 else Color.parseColor("#FCD34D"),
+            if (Profiles.supported) "Login separado por conta: ativo." else "Seu Android System WebView é antigo: as contas dividem o mesmo login. Atualize na Play Store.",
+            12f, if (Profiles.supported) C.TEXT2 else C.WARN_TEXT,
         ).apply { setPadding(0, dp(10), 0, 0) }
+        var dlg: AlertDialog? = null
+        val themeRow = pillButton("Visual: ${Temas.atual.nome} (trocar)", R.drawable.ic_palette) { dlg?.dismiss(); openThemes() }
+        val langRow = pillButton("Idioma: ${I18n.nomeDe(st.lang)}", R.drawable.ic_news) { dlg?.dismiss(); openLang() }
+        val (shotRow, shotSw) = switchRow("Mandar print da conta junto", st.alertShot, "Vale pro Discord e pro Telegram (gatilhos e quedas que precisam de você)")
+        val schedRow = pillButton("Agendador (${Store.schedule.size} regra(s))", R.drawable.ic_timer) { dlg?.dismiss(); openSchedule() }
+        val presetRow = pillButton("Arranjos salvos (${Store.presets.size})", R.drawable.ic_layers) { dlg?.dismiss(); openPresets() }
+        val expRow = pillButton("Exportar configurações", R.drawable.ic_download) { dlg?.dismiss(); exportCfg() }
+        val impRow = pillButton("Importar configurações", R.drawable.ic_upload) { dlg?.dismiss(); importCfg() }
+        val repRow = pillButton("Meu jogo não funciona", R.drawable.ic_bug) { dlg?.dismiss(); openReport(selectedId?.let { Store.acc(it) }) }
 
-        dialog().setTitle("Configurações")
+        fun gap(v: View) = v.apply { layoutParams = lp(MATCH, WRAP).apply { topMargin = dp(6) } }
+        dlg = dialog().setTitle("Configurações")
             .setView(form(
+                section("Aparência"), gap(themeRow), gap(langRow),
+                section("Automação"), gap(schedRow), gap(presetRow),
                 section("Desempenho"), ecoRow, adsRow, muteRow, wakeRow, memBox, battery,
                 section("Vigia de queda"), watchRow, secBox, wordsBox,
-                section("Alertas"), notifRow, eachRow, discBox, tgtBox, tgcBox, test,
+                section("Alertas"), notifRow, eachRow, shotRow, discBox, tgtBox, tgcBox, test,
+                section("Backup e ajuda"), gap(expRow), gap(impRow), gap(repRow),
                 section("Versão ${Updater.currentName(this)}"), updateRow, newsRow,
                 profileInfo,
             ))
@@ -960,6 +1078,7 @@ class MainActivity : Activity() {
                 st.dropWords = wordsEt.text.toString().trim()
                 st.alertNotify = notifSw.isChecked
                 st.alertEachDrop = eachSw.isChecked
+                st.alertShot = shotSw.isChecked
                 if (err == null) { st.discord = discEt.text.toString().trim(); st.tgToken = tgtEt.text.toString().trim() }
                 st.tgChat = tgcEt.text.toString().trim()
                 Store.save()

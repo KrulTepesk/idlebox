@@ -51,7 +51,7 @@ object Changelog {
         list.forEachIndexed { idx, v ->
             if (idx > 0) sb.append("\n\n")
             val isNew = since != null && verNum(v.versao) > verNum(since)
-            span(" v${v.versao} ", StyleSpan(Typeface.BOLD), ForegroundColorSpan(Color.WHITE),
+            span(" v${v.versao} ", StyleSpan(Typeface.BOLD), ForegroundColorSpan(if (isNew) C.ON_ACCENT else C.TEXT),
                 BackgroundColorSpan(if (isNew) C.ACCENT else C.SURFACE3))
             sb.append("  ")
             span(v.titulo, StyleSpan(Typeface.BOLD), ForegroundColorSpan(C.TEXT), RelativeSizeSpan(1.08f))
