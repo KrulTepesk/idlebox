@@ -1,17 +1,17 @@
 {
-  "versao": "0.6.0",
-  "novidades": "Visual novo, alertas com print e muito mais: Visual novo (Neon) e 9 estilos pra escolher em Visual: Neon, Barra de comando, Claro, Taverna RPG, Terminal, Dock, Cyberpunk, Pixel retrô e Bento. A troca aparece na hora. Ícone novo do IdleBox (no PC e no celular) e ícones da interface do PC redesenhados. Gatilhos de alerta: em Editar jogo, escreva textos como \"inventário cheio\" ou \"você morreu\". Quando aparecerem na tela de qualquer conta, chega alerta no Windows, Discord ou Telegram. O IdleBox só avisa, não joga por você. Os alertas do Discord e do Telegram podem levar um print da conta junto. Dados do jogo: escolha um número na tela (ouro, nível, XP…) e veja o valor, quanto sobe por hora e um gráfico. Aparece também no Resumo. Agendador: liga, desliga ou reinicia contas em horários e dias marcados. Atalhos globais: Ctrl+Alt+1…9 mostra a conta, Ctrl+Alt+0 volta pra grade e Ctrl+Alt+H mostra/esconde o IdleBox (dá pra desligar nas Configurações). Arraste as contas na barra pra mudar a ordem, e salve arranjos (quais contas ficam ligadas + jeito da grade) pra trocar com um clique. Janela flutuante: deixa uma conta numa janela pequena sempre por cima dos outros programas. Cofre de logins: guarde usuário e senha de cada conta (criptografados pelo Windows) e preencha com um clique, ou deixe entrar sozinho quando o jogo deslogar. Botão \"Meu jogo não funciona\": abre um relato no GitHub já preenchido com o jogo, a versão e o histórico da conta. Exportar e importar configurações (jogos, contas, ajustes, agendador e arranjos) num arquivo. Interface em inglês e espanhol (Configurações > Idioma). Essas novidades chegam no Android numa próxima versão.",
+  "versao": "0.6.1",
+  "novidades": "Tudo da 0.6.0 agora no Android: Os 9 visuais do PC no celular (Neon é o padrão): Barra de comando, Claro, Taverna RPG, Terminal, Dock (contas embaixo), Cyberpunk, Pixel retrô e Bento (a conta escolhida fica grande). Troca na hora em Configurações > Visual, sem fechar as contas. Gatilhos de alerta: em Editar jogo, escreva textos como \"inventário cheio\". Quando aparecerem na tela, chega notificação e alerta no Discord/Telegram com print da conta. Dados do jogo: segure o dedo na conta > Acompanhar um número da tela, toque no número (ouro, XP…) e veja o valor, quanto sobe por hora e um gráfico. Aparece também no Resumo. Cofre de logins: usuário e senha guardados com criptografia do Android, preenchidos com um toque ou sozinhos quando o jogo deslogar. Janela flutuante: a conta fica numa janelinha por cima dos outros apps. Agendador, arranjos salvos, mover contas pra esquerda/direita, \"Meu jogo não funciona\", exportar/importar configurações (lê também o arquivo do PC) e interface em inglês e espanhol. Ícones redesenhados, sem emoji na interface, e os botões de liga/desliga seguem a cor do visual. Adicionar um jogo deixava a barra de contas sem rolar até a conta escolhida. No PC nada mudou nesta versão (é a mesma da 0.6.0).",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.0/IdleBox.exe",
-    "sha256": "e4459ed3582a219cef2859733c01d13d27afd73c8a1add294bcdcf2392b3253b",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.1/IdleBox.exe",
+    "sha256": "d90876ffee9cd696ed5a8a622f459374c86432ddb2b1e724abd9c55fa306d334",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.0/IdleBox-Instalador.exe",
-      "sha256": "cf24442220c7a9deef3035c3eaadc1a49c49a091a9424f1413a200c49ad787a0"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.1/IdleBox-Instalador.exe",
+      "sha256": "56fbb2eaf4c3482f4d23f2438752060cbbd89813b43e5fc44c7e85d040083963"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.0/IdleBox.apk",
-    "sha256": "efa45f47699b17f9d61505ce0900b839da4699b5632590f1c5ac81bd438fef4f",
-    "versionCode": 600
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.1/IdleBox.apk",
+    "sha256": "d35fb098e1fe0f318ee1efe343c16dac02c6c3ba31832da333f23a97f52fa876",
+    "versionCode": 601
   }
 }
