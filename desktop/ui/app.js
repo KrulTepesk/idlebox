@@ -922,14 +922,35 @@ function applySettingsUI() {
 
 // ---------- atualização (GitHub) ----------
 let updateInfo = null, updating = false;
+function renderUpdateBanner() {
+  const b = $('#updBanner');
+  b.hidden = !updateInfo;
+  if (!updateInfo) return scheduleLayout();
+  b.classList.toggle('busy', updating);
+  b.innerHTML = updating
+    ? `<span class="spinner"></span><b>Baixando a versão ${esc(updateInfo.latest)}…</b><span class="sub">o IdleBox fecha e abre sozinho em instantes</span>`
+    : `${ic('download')}<b>Nova versão ${esc(updateInfo.latest)} disponível</b>
+       <span class="sub">clique aqui pra atualizar agora${updateInfo.notes ? ' · ' + esc(updateInfo.notes.split(':')[0]) : ''}</span>
+       <span class="go">Atualizar</span>`;
+  scheduleLayout(); // a faixa empurra a grade pra baixo: reposiciona os jogos
+}
+
 async function checkUpdate(manual = false) {
   try {
     const info = await invoke('check_update');
     updateInfo = info.available ? info : null;
-    const b = $('#btnUpdate');
-    b.hidden = !updateInfo;
-    if (updateInfo) b.innerHTML = ic('download') + `<span>Atualizar para ${esc(info.latest)}</span>`;
+    renderUpdateBanner();
     if (manual) toast(info.available ? `Versão ${info.latest} disponível` : `Você já está na versão mais nova (${info.current})`, 'info');
+    // notificação do Windows uma vez por versão nova
+    if (updateInfo && cfg.settings.notifiedVersion !== info.latest) {
+      cfg.settings.notifiedVersion = info.latest;
+      save();
+      invoke('alert', {
+        title: `IdleBox ${info.latest} disponível`,
+        body: 'Abra o IdleBox e clique na faixa verde no topo pra atualizar.',
+        cfg: { windows: true, discord: '', telegram_token: '', telegram_chat: '' },
+      }).catch(() => {});
+    }
     return info;
   } catch (e) {
     if (manual) toast('Não deu pra procurar atualização: ' + e, 'err');
@@ -937,23 +958,18 @@ async function checkUpdate(manual = false) {
   }
 }
 
+/** Um clique na faixa verde: baixa, fecha e abre a versão nova (as contas religam sozinhas). */
 async function askUpdate() {
   if (!updateInfo || updating) return;
-  const ok = await ask({
-    title: `Atualizar para a versão ${updateInfo.latest}`,
-    text: (updateInfo.notes ? `Novidades: ${updateInfo.notes}\n\n` : '') +
-      `Você está na ${updateInfo.current}. O app baixa a versão nova, fecha e abre sozinho em alguns segundos. As contas religam sozinhas.`,
-    okLabel: 'Atualizar agora',
-  });
-  if (!ok) return;
   updating = true;
-  toast('Baixando a atualização…', 'info');
+  renderUpdateBanner();
   clearTimeout(saveT);
   await invoke('save_config', { cfg }).catch(() => {});
   try {
     await invoke('install_update');
   } catch (e) {
     updating = false;
+    renderUpdateBanner();
     const go = await ask({
       title: 'A atualização não terminou',
       text: `Motivo: ${e}\n\nO IdleBox continua na versão ${updateInfo?.current || 'atual'}, nada foi perdido. ` +
@@ -1033,7 +1049,7 @@ async function openSettings() {
         b.disabled = true;
         const info = await checkUpdate(true);
         b.disabled = false;
-        if (info?.available) { $('#modalCancel').click(); askUpdate(); }
+        if (info?.available) $('#modalCancel').click(); // a faixa verde aparece no topo
       };
       f.querySelector('[data-action=news]').onclick = () => { $('#modalCancel').click(); setTimeout(() => openChangelog(), 50); };
       f.querySelector('[data-action=test]').onclick = () => {
@@ -1081,7 +1097,7 @@ $('#btnSettings').innerHTML = ic('settings') + '<span class="t-txt">Configuraç�
 $('#btnSettings').onclick = openSettings;
 $('#btnNews').innerHTML = ic('sparkles') + '<span class="t-txt">Novidades</span>';
 $('#btnNews').onclick = () => openChangelog();
-$('#btnUpdate').onclick = askUpdate;
+$('#updBanner').onclick = askUpdate;
 listen('tray-mute', () => { $('#setMute').checked = !$('#setMute').checked; $('#setMute').dispatchEvent(new Event('change')); });
 
 $('#btnAddGame').innerHTML = ic('plus') + '<span>Adicionar jogo</span>';

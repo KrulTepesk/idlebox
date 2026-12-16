@@ -42,7 +42,10 @@ class MainActivity : Activity() {
     private lateinit var summaryScroll: ScrollView
     private lateinit var summaryBox: LinearLayout
     private lateinit var viewBtn: FrameLayout
-    private lateinit var updateBtn: FrameLayout
+    private lateinit var updateBar: LinearLayout
+    private lateinit var updateBarTitle: TextView
+    private lateinit var updateBarSub: TextView
+    private var updating = false
     private var updateInfo: Updater.Info? = null
     private var lastUpdateCheck = 0L
     private var summaryOpen = false
@@ -156,11 +159,6 @@ class MainActivity : Activity() {
             addView(subtitle)
         }
         top.addView(titles, lp(0, WRAP, 1f))
-        updateBtn = iconButton(R.drawable.ic_download, "Atualização disponível", C.OK, iconDp = 20, sizeDp = 42) { askUpdate() }.apply {
-            background = ripple(bg(Color.parseColor("#2422C55E"), 10f, context, Color.parseColor("#7322C55E")))
-            visibility = View.GONE
-        }
-        top.addView(updateBtn)
         viewBtn = iconButton(R.drawable.ic_grid, "Abas ou grade", iconDp = 20, sizeDp = 42) {
             st.view = if (st.view == "grid") "tabs" else "grid"; summaryOpen = false; Store.save(); renderAll()
         }
@@ -168,6 +166,30 @@ class MainActivity : Activity() {
         top.addView(iconButton(R.drawable.ic_chart, "Resumo do dia", iconDp = 20, sizeDp = 42) { summaryOpen = !summaryOpen; renderAll() })
         top.addView(iconButton(R.drawable.ic_settings, "Configurações", iconDp = 20, sizeDp = 42) { openSettings() })
         root.addView(top, lp(MATCH, dp(58)))
+
+        // ---- faixa de atualização (aparece quando sai versão nova; um toque atualiza)
+        updateBarTitle = text("", 13.5f, Color.parseColor("#DCFCE7"), true)
+        updateBarSub = text("toque aqui pra atualizar agora", 12f, Color.parseColor("#86EFAC")).apply { setPadding(0, dp(3), 0, 0) }
+        updateBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(10), dp(10), dp(10))
+            background = ripple(bg(Color.parseColor("#2922C55E"), 12f, context, Color.parseColor("#8022C55E")))
+            visibility = View.GONE
+            addView(icon(R.drawable.ic_download, Color.parseColor("#4ADE80"), 20))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), 0, dp(8), 0)
+                addView(updateBarTitle)
+                addView(updateBarSub)
+            }, lp(0, WRAP, 1f))
+            addView(text("Atualizar", 12.5f, Color.parseColor("#052E16"), true).apply {
+                setPadding(dp(12), dp(7), dp(12), dp(7))
+                background = bg(C.OK, 8f, context)
+            })
+            setOnClickListener { startUpdate() }
+        }
+        root.addView(updateBar, lp(MATCH, WRAP).apply { setMargins(dp(10), dp(8), dp(10), dp(4)) })
 
         // ---- abas das contas
         chips = LinearLayout(this).apply {
@@ -589,33 +611,48 @@ class MainActivity : Activity() {
         Updater.check(this) { info, err ->
             if (info == null) { if (manual) toast("Não deu pra procurar atualização: $err"); return@check }
             updateInfo = if (info.available) info else null
-            updateBtn.visibility = if (info.available) View.VISIBLE else View.GONE
-            if (manual) {
-                if (info.available) askUpdate() else toast("Você já está na versão mais nova (${Updater.currentName(this)})")
-            } else if (info.available) {
-                Alerts.send(this, "IdleBox ${info.latest} disponível", "Toque no botão verde no topo do app pra atualizar.",
+            renderUpdateBar()
+            if (manual && !info.available) toast("Você já está na versão mais nova (${Updater.currentName(this)})")
+            if (manual && info.available) toast("Versão ${info.latest} disponível: toque na faixa verde no topo")
+            if (info.available && st.notifiedVersion != info.latest) {
+                st.notifiedVersion = info.latest
+                Store.save()
+                Alerts.send(this, "IdleBox ${info.latest} disponível", "Abra o IdleBox e toque na faixa verde no topo pra atualizar.",
                     notify = true, discord = "", tgToken = "", tgChat = "")
             }
         }
     }
 
-    private fun askUpdate() {
+    private fun renderUpdateBar() {
+        val info = updateInfo
+        updateBar.visibility = if (info != null) View.VISIBLE else View.GONE
+        if (info == null) return
+        updateBarTitle.text = if (updating) "Baixando a versão ${info.latest}…" else "Nova versão ${info.latest} disponível"
+        updateBarSub.text = if (updating) "o Android vai pedir pra confirmar a instalação" else "toque aqui pra atualizar agora"
+    }
+
+    /** Um toque na faixa verde: baixa e manda instalar (o Android pede pra confirmar). */
+    private fun startUpdate() {
         val info = updateInfo ?: return
-        val msg = (if (info.notes.isNotEmpty()) "Novidades: ${info.notes}\n\n" else "") +
-            "Você está na ${Updater.currentName(this)}. O app baixa a versão nova e o Android pede pra confirmar a instalação. " +
-            "As contas religam sozinhas quando o app abrir de novo."
-        dialog().setTitle("Atualizar para a versão ${info.latest}").setMessage(msg)
-            .setNegativeButton("Depois", null)
-            .setPositiveButton("Atualizar agora") { _, _ ->
-                if (!Updater.canInstall(this)) {
-                    toast("Libere \"instalar apps desconhecidos\" pro IdleBox e toque em atualizar de novo")
-                    Updater.openInstallPermission(this)
-                    return@setPositiveButton
-                }
-                Store.writeNow()
-                toast("Baixando a atualização…")
-                Updater.install(this, info) { err -> toast("Atualização falhou: $err") }
-            }.show()
+        if (updating) return
+        if (!Updater.canInstall(this)) {
+            toast("Libere \"instalar apps desconhecidos\" pro IdleBox e toque na faixa de novo")
+            Updater.openInstallPermission(this)
+            return
+        }
+        Store.writeNow()
+        updating = true
+        renderUpdateBar()
+        Updater.install(this, info) { err ->
+            updating = false
+            renderUpdateBar()
+            dialog().setTitle("A atualização não terminou")
+                .setMessage("Motivo: $err\n\nO IdleBox continua na versão ${Updater.currentName(this)}, nada foi perdido. Você pode baixar a versão nova na página do GitHub.")
+                .setNegativeButton("Fechar", null)
+                .setPositiveButton("Abrir página de download") { _, _ ->
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/KrulTepesk/idlebox/releases/latest"))) } catch (_: Exception) { }
+                }.show()
+        }
     }
 
     // ======================================================== menus e formulários
