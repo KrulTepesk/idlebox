@@ -1,17 +1,17 @@
 {
-  "versao": "0.5.1",
-  "novidades": "Aviso de atualização com um clique: Quando sai versão nova, aparece uma faixa verde no topo do app. Um clique (ou toque) e ele atualiza na hora, sem perguntas. Notificação do Windows/celular avisando da versão nova (uma vez por versão).",
+  "versao": "0.6.0",
+  "novidades": "Visual novo, alertas com print e muito mais: Visual novo (Neon) e 9 estilos pra escolher em Visual: Neon, Barra de comando, Claro, Taverna RPG, Terminal, Dock, Cyberpunk, Pixel retrô e Bento. A troca aparece na hora. Ícone novo do IdleBox (no PC e no celular) e ícones da interface do PC redesenhados. Gatilhos de alerta: em Editar jogo, escreva textos como \"inventário cheio\" ou \"você morreu\". Quando aparecerem na tela de qualquer conta, chega alerta no Windows, Discord ou Telegram. O IdleBox só avisa, não joga por você. Os alertas do Discord e do Telegram podem levar um print da conta junto. Dados do jogo: escolha um número na tela (ouro, nível, XP…) e veja o valor, quanto sobe por hora e um gráfico. Aparece também no Resumo. Agendador: liga, desliga ou reinicia contas em horários e dias marcados. Atalhos globais: Ctrl+Alt+1…9 mostra a conta, Ctrl+Alt+0 volta pra grade e Ctrl+Alt+H mostra/esconde o IdleBox (dá pra desligar nas Configurações). Arraste as contas na barra pra mudar a ordem, e salve arranjos (quais contas ficam ligadas + jeito da grade) pra trocar com um clique. Janela flutuante: deixa uma conta numa janela pequena sempre por cima dos outros programas. Cofre de logins: guarde usuário e senha de cada conta (criptografados pelo Windows) e preencha com um clique, ou deixe entrar sozinho quando o jogo deslogar. Botão \"Meu jogo não funciona\": abre um relato no GitHub já preenchido com o jogo, a versão e o histórico da conta. Exportar e importar configurações (jogos, contas, ajustes, agendador e arranjos) num arquivo. Interface em inglês e espanhol (Configurações > Idioma). Essas novidades chegam no Android numa próxima versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.5.1/IdleBox.exe",
-    "sha256": "8562ff9113f6b2e715b304fd46bd51d2d63e8b50aa9f595195486f586445f544",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.0/IdleBox.exe",
+    "sha256": "e4459ed3582a219cef2859733c01d13d27afd73c8a1add294bcdcf2392b3253b",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.5.1/IdleBox-Instalador.exe",
-      "sha256": "53dd36321a744ce7981d0616c60840402b795c9b315a35fab99841afa16a6b67"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.0/IdleBox-Instalador.exe",
+      "sha256": "cf24442220c7a9deef3035c3eaadc1a49c49a091a9424f1413a200c49ad787a0"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.5.1/IdleBox.apk",
-    "sha256": "5fd970447e07016d0266a1a2efd2d548b5153f758ea1c81e198a0dd8b6a9739e",
-    "versionCode": 501
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.0/IdleBox.apk",
+    "sha256": "efa45f47699b17f9d61505ce0900b839da4699b5632590f1c5ac81bd438fef4f",
+    "versionCode": 600
   }
 }
