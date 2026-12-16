@@ -76,8 +76,8 @@ class MainActivity : Activity() {
         Cofre.load(this)
         KeepAliveService.channels(this)
         edgeToEdge()
-        applyWindowColors()
         setContentView(buildUi())
+        applyWindowColors() // depois do setContentView: antes disso a janela ainda não existe
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
@@ -113,6 +113,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = if (Temas.atual.dock) C.SURFACE else C.BG
         if (Build.VERSION.SDK_INT >= 30) {
             val light = Temas.atual.light
+            window.decorView // garante que a janela foi criada
             window.insetsController?.setSystemBarsAppearance(
                 if (light) (android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) else 0,
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
@@ -127,8 +128,8 @@ class MainActivity : Activity() {
         Store.save()
         val ts = tiles.values.toList()
         ts.forEach { (it.parent as? ViewGroup)?.removeView(it) }
-        applyWindowColors()
         setContentView(buildUi())
+        applyWindowColors()
         // mantém a ordem da barra de contas
         Store.accounts.mapNotNull { tiles[it.id] }.forEach { t -> tileLayout.addView(t); t.restyle() }
         renderAll()
