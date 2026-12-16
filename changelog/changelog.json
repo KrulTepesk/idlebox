@@ -1,5 +1,57 @@
 [
   {
+    "versao": "0.6.1",
+    "data": "2026-12-16",
+    "titulo": "Tudo da 0.6.0 agora no Android",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "android",
+        "texto": "Os 9 visuais do PC no celular (Neon é o padrão): Barra de comando, Claro, Taverna RPG, Terminal, Dock (contas embaixo), Cyberpunk, Pixel retrô e Bento (a conta escolhida fica grande). Troca na hora em Configurações > Visual, sem fechar as contas."
+      },
+      {
+        "tipo": "novo",
+        "onde": "android",
+        "texto": "Gatilhos de alerta: em Editar jogo, escreva textos como \"inventário cheio\". Quando aparecerem na tela, chega notificação e alerta no Discord/Telegram com print da conta."
+      },
+      {
+        "tipo": "novo",
+        "onde": "android",
+        "texto": "Dados do jogo: segure o dedo na conta > Acompanhar um número da tela, toque no número (ouro, XP…) e veja o valor, quanto sobe por hora e um gráfico. Aparece também no Resumo."
+      },
+      {
+        "tipo": "novo",
+        "onde": "android",
+        "texto": "Cofre de logins: usuário e senha guardados com criptografia do Android, preenchidos com um toque ou sozinhos quando o jogo deslogar."
+      },
+      {
+        "tipo": "novo",
+        "onde": "android",
+        "texto": "Janela flutuante: a conta fica numa janelinha por cima dos outros apps."
+      },
+      {
+        "tipo": "novo",
+        "onde": "android",
+        "texto": "Agendador, arranjos salvos, mover contas pra esquerda/direita, \"Meu jogo não funciona\", exportar/importar configurações (lê também o arquivo do PC) e interface em inglês e espanhol."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "Ícones redesenhados, sem emoji na interface, e os botões de liga/desliga seguem a cor do visual."
+      },
+      {
+        "tipo": "correcao",
+        "onde": "android",
+        "texto": "Adicionar um jogo deixava a barra de contas sem rolar até a conta escolhida."
+      },
+      {
+        "tipo": "aviso",
+        "onde": "pc",
+        "texto": "No PC nada mudou nesta versão (é a mesma da 0.6.0)."
+      }
+    ]
+  },
+  {
     "versao": "0.6.0",
     "data": "2026-12-15",
     "titulo": "Visual novo, alertas com print e muito mais",

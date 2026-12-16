@@ -155,6 +155,14 @@ fun Context.pillButton(label: String, res: Int?, primary: Boolean = false, dange
         setOnClickListener { onClick() }
     }
 
+/** Botão liga/desliga com a cor do tema (o padrão do Android é roxo). */
+fun Context.themedSwitch(checked: Boolean): android.widget.Switch = android.widget.Switch(this).apply {
+    isChecked = checked
+    val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+    thumbTintList = ColorStateList(states, intArrayOf(C.ACCENT, if (Temas.atual.light) Color.WHITE else Color.parseColor("#C9CCD6")))
+    trackTintList = ColorStateList(states, intArrayOf((C.ACCENT and 0x00FFFFFF) or 0x80000000.toInt(), (C.MUTED and 0x00FFFFFF) or 0x60000000))
+}
+
 fun lp(w: Int, h: Int, weight: Float = 0f) = LinearLayout.LayoutParams(w, h, weight)
 const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT

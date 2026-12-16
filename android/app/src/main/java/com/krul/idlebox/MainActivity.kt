@@ -889,7 +889,7 @@ class MainActivity : Activity() {
     }
 
     internal fun switchRow(label: String, value: Boolean, hint: String = ""): Pair<View, Switch> {
-        val sw = Switch(this).apply { isChecked = value }
+        val sw = themedSwitch(value)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL

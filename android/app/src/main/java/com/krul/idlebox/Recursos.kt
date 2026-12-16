@@ -383,7 +383,7 @@ fun MainActivity.openSchedule() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(10), dp(4), dp(2), dp(4))
                 background = bg(C.BG, 9f, context, C.LINE)
-                addView(android.widget.Switch(context).apply { isChecked = r.on; setOnCheckedChangeListener { _, c -> r.on = c } })
+                addView(context.themedSwitch(r.on).apply { setOnCheckedChangeListener { _, c -> r.on = c } })
                 addView(text(Agenda.texto(r), 13f, C.TEXT).apply { setPadding(dp(8), 0, dp(4), 0) }, lp(0, WRAP, 1f))
                 addView(iconButton(R.drawable.ic_trash, "Apagar", C.MUTED) { rules.remove(r); draw() })
             }, lp(MATCH, WRAP).apply { bottomMargin = dp(6) })

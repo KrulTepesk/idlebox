@@ -120,6 +120,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
     private lateinit var badge: TextView
     private lateinit var statusDot: View
     private lateinit var muteBtn: FrameLayout
+    private lateinit var optBtn: FrameLayout
     val body = FrameLayout(act)
 
     init {
@@ -158,8 +159,23 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         header.addView(act.iconButton(R.drawable.ic_refresh, "Recarregar", sizeDp = 34, iconDp = 16) { reload() })
         muteBtn = act.iconButton(R.drawable.ic_volume, "Som", sizeDp = 34, iconDp = 16) { act.toggleMute(this) }
         header.addView(muteBtn)
-        header.addView(act.iconButton(R.drawable.ic_gauge, "Otimizar", sizeDp = 34, iconDp = 16) { act.optimize(this) })
+        optBtn = act.iconButton(R.drawable.ic_gauge, "Otimizar", sizeDp = 34, iconDp = 16) { act.optimize(this) }
+        header.addView(optBtn)
         header.addView(act.iconButton(R.drawable.ic_more, "Mais", sizeDp = 34, iconDp = 16) { act.accountMenu(acc) })
+    }
+
+    /** Quadro estreito (grade no celular): esconde botões que não cabem; ficam no menu "Mais". */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        post { applyNarrow(w) }
+    }
+
+    private fun applyNarrow(w: Int) {
+        val narrow = w in 1 until dp(250)
+        val tiny = w in 1 until dp(185)
+        muteBtn.visibility = if (narrow) GONE else VISIBLE
+        optBtn.visibility = if (narrow) GONE else VISIBLE
+        badge.visibility = if (tiny || !running) GONE else VISIBLE
     }
 
     /** Recria o cabeçalho com as cores do tema novo (a conta continua aberta). */
@@ -167,6 +183,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         buildHeader()
         body.setBackgroundColor(C.GAME_BG)
         refreshHeader()
+        applyNarrow(width)
     }
 
     fun setGridStyle(grid: Boolean) {
@@ -188,7 +205,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         badge.text = I18n.tr(txt)
         badge.setTextColor(fg)
         badge.background = bg(bgc, 6f, context)
-        badge.visibility = if (running) VISIBLE else GONE
+        badge.visibility = if (running && width !in 1 until dp(185)) VISIBLE else GONE
         (statusDot.background as? android.graphics.drawable.GradientDrawable)?.setColor(if (state != null || down) C.WARN else C.OK)
         val m = muted || Store.settings.muteAll
         muteBtn.setIcon(if (m) R.drawable.ic_volume_x else R.drawable.ic_volume, if (m) C.ACCENT else C.TEXT2)

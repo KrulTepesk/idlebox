@@ -95,6 +95,10 @@ abrir --es lang en --es abrir config --el espera 300
 shot 31-ingles-config 3; voltar
 abrir --es lang pt
 sleep 2
+abrir --es tema claro --es abrir config --el espera 800
+shot 32-claro-config 4; voltar
+abrir --es tema neon
+sleep 2
 
 echo "---- checagens"
 adb logcat -d -s IdleBoxTest:I > "$OUT/logcat-idlebox.txt"
