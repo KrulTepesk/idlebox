@@ -172,7 +172,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
 
     private fun applyNarrow(w: Int) {
         val narrow = w in 1 until dp(250)
-        val tiny = w in 1 until dp(185)
+        val tiny = w in 1 until dp(235)
         muteBtn.visibility = if (narrow) GONE else VISIBLE
         optBtn.visibility = if (narrow) GONE else VISIBLE
         badge.visibility = if (tiny || !running) GONE else VISIBLE
@@ -205,7 +205,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         badge.text = I18n.tr(txt)
         badge.setTextColor(fg)
         badge.background = bg(bgc, 6f, context)
-        badge.visibility = if (running && width !in 1 until dp(185)) VISIBLE else GONE
+        badge.visibility = if (running && width !in 1 until dp(235)) VISIBLE else GONE
         (statusDot.background as? android.graphics.drawable.GradientDrawable)?.setColor(if (state != null || down) C.WARN else C.OK)
         val m = muted || Store.settings.muteAll
         muteBtn.setIcon(if (m) R.drawable.ic_volume_x else R.drawable.ic_volume, if (m) C.ACCENT else C.TEXT2)

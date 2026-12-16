@@ -133,6 +133,8 @@ class MainActivity : Activity() {
         // mantém a ordem da barra de contas
         Store.accounts.mapNotNull { tiles[it.id] }.forEach { t -> tileLayout.addView(t); t.restyle() }
         renderAll()
+        // o WebView às vezes não se redesenha depois de trocar de lugar
+        handler.postDelayed({ tiles.values.forEach { it.webView?.invalidate(); it.webView?.requestLayout() } }, 250)
         renderUpdateBar()
     }
 
