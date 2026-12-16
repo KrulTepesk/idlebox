@@ -1,13 +1,17 @@
 {
-  "versao": "0.4.2",
-  "novidades": "Atualização automática mais confiável: o IdleBox fecha e um ajudante troca o arquivo e abre a versão nova. Se algo der errado, aparece o motivo e um botão pra baixar na mão. Inclui também a novidade da 0.4.1: todas as contas num navegador só (é preciso entrar de novo na conta de cada jogo uma vez).",
+  "versao": "0.5.0",
+  "novidades": "Instalador e novidades dentro do app: Instalador para Windows: escolha a pasta, instale só pra você ou pra todos os usuários, com atalhos no menu Iniciar e na área de trabalho e desinstalador nas Configurações do Windows. A versão sem instalação continua disponível. Quem instalou pelo instalador recebe as atualizações pelo instalador novo, sozinho e sem perguntas (pede permissão de administrador só se o app foi instalado pra todos os usuários). Tela de Novidades com tudo que mudou em cada versão. Abre sozinha depois de atualizar e fica em Novidades (PC) ou Configurações > Novidades (Android).",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.4.2/IdleBox.exe",
-    "sha256": "e41946e3ade68f2fbc1ff92de47715c374d5cf0abca8474f7bc3481e3bfb5fe2"
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.5.0/IdleBox.exe",
+    "sha256": "f3942f9a895055267d3baaeec08977816f00ce7f81dc7be6140b0dad6fb74df0",
+    "instalador": {
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.5.0/IdleBox-Instalador.exe",
+      "sha256": "aa859afee5ee3f12c3fd4d578b47c17a7d52ca004f2e7fcf90dac1b6a9a97305"
+    }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.4.2/IdleBox.apk",
-    "sha256": "b479ca4b34bbe412d65ba2148ce02d62bfddcea07479c9dd856a4d0d0bcdd888",
-    "versionCode": 402
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.5.0/IdleBox.apk",
+    "sha256": "28f54cc32eb89c8cd604f9f38b97e69499a97a7fd3ee8dd698b8e3659dbf541b",
+    "versionCode": 500
   }
 }
