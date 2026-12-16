@@ -47,10 +47,12 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     lint { abortOnError = false }
+    testOptions { unitTests.isReturnDefaultValues = true }
     // o changelog/changelog.json do repositório vai junto no APK (tela de Novidades)
     sourceSets { getByName("main") { assets.srcDirs("../../changelog") } }
 }
 
 dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
+    testImplementation("junit:junit:4.13.2")
 }

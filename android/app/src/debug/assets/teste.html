@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reino de Teste</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#1b2330;color:#e8eef5}
+header{background:#263247;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.box{background:#2c3a52;border-radius:8px;padding:10px}
+.box small{display:block;opacity:.7;font-size:12px}
+.box b{font-size:22px}
+#xp{margin:0 10px;height:150px;background:#3c5a2e;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800}
+.bar{height:10px;background:#0006;border-radius:6px;margin:10px}.bar i{display:block;height:100%;width:40%;background:#ffd34d;border-radius:6px;transition:width .5s}
+.bag{margin:10px;padding:10px;border:1px dashed #ffd34d66;border-radius:8px}
+form{margin:10px;padding:10px;background:#2c3a52;border-radius:8px;display:grid;gap:8px}
+input{padding:9px;border-radius:6px;border:0;font-size:15px}
+#log{margin:10px;font-size:12px;opacity:.75;line-height:1.6}
+</style></head><body>
+<header><span>Reino de Teste</span><span>Nível 12</span></header>
+<div class="res">
+  <div class="box"><small>Ouro</small><b id="ouro">12.345</b></div>
+  <div class="box"><small>Madeira</small><b id="madeira">830</b></div>
+</div>
+<div id="xp">XP 4.200</div>
+<div class="bar"><i id="barra"></i></div>
+<div class="bag">Mochila: <span id="mochila">3/20 itens</span></div>
+<form onsubmit="return false"><b>Entrar no jogo</b><input id="user" placeholder="usuário"><input id="pass" type="password" placeholder="senha"><button>Entrar</button></form>
+<div id="log">Você cortou 12 toras de carvalho<br>Você ganhou 340 de XP</div>
+<script>
+var ouro=12345,xp=4200,mad=830,t=0;
+function f(n){return n.toLocaleString('pt-BR')}
+setInterval(function(){t++;ouro+=37+Math.round(Math.random()*20);xp+=11;mad+=2;
+document.getElementById('ouro').textContent=f(ouro);document.getElementById('xp').textContent='XP '+f(xp);
+document.getElementById('madeira').textContent=f(mad);document.getElementById('barra').style.width=(40+t%60)+'%';
+if(t===6)document.getElementById('mochila').textContent='inventário cheio (20/20)';},1000);
+</script></body></html>

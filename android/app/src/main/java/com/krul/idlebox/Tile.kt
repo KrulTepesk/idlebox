@@ -78,7 +78,15 @@ var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function()
 window.__idleboxSetMute=function(m){K.muted=m;var all=K.media.concat([].slice.call(document.querySelectorAll('audio,video')));
 all.forEach(function(e){e.muted=m});K.ctx.forEach(function(c){try{m?c.suspend():c.resume()}catch(e){}});};})();"""
 
-class Probe(val alive: Boolean, val online: Boolean = true, val hit: String? = null)
+class Probe(
+    val alive: Boolean, val online: Boolean = true, val hit: String? = null,
+    /** gatilhos de alerta que apareceram na tela */
+    val triggers: List<String> = emptyList(),
+    /** dados do jogo lidos da tela (nome -> texto) */
+    val fields: Map<String, String> = emptyMap(),
+    /** tem um campo de senha vazio na tela (tela de login) */
+    val loginForm: Boolean = false,
+)
 
 /** Uma conta: cabeçalho + WebView com o perfil dela. */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
@@ -101,23 +109,40 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
     var wAlerted = false
     var wOffline = false
 
+    // dados do jogo, gatilhos e login
+    val vals = HashMap<String, Valor>()
+    val trigLast = HashMap<String, Long>()
+    var lastFill = 0L
+
     private val handler = Handler(Looper.getMainLooper())
     private val header = LinearLayout(act)
-    private val nameTv: TextView
-    private val badge: TextView
-    private val statusDot: View
-    private val muteBtn: FrameLayout
+    private lateinit var nameTv: TextView
+    private lateinit var badge: TextView
+    private lateinit var statusDot: View
+    private lateinit var muteBtn: FrameLayout
+    private lateinit var optBtn: FrameLayout
     val body = FrameLayout(act)
 
     init {
         orientation = VERTICAL
         header.orientation = HORIZONTAL
         header.gravity = Gravity.CENTER_VERTICAL
+        header.setOnClickListener { act.select(acc.id) }
+        buildHeader()
+        addView(header, lp(MATCH, dp(40)))
+        body.setBackgroundColor(C.GAME_BG)
+        addView(body, lp(MATCH, 0, 1f))
+        body.addView(act.text("carregando…", 13f, C.MUTED).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(MATCH, MATCH))
+        refreshHeader()
+    }
+
+    private fun buildHeader() {
+        header.removeAllViews()
         header.setPadding(dp(10), 0, dp(2), 0)
         header.setBackgroundColor(C.SURFACE)
         statusDot = act.dot(C.OK)
         header.addView(statusDot)
-        header.addView(act.avatar(Store.game(acc.gameId)?.name ?: "?", 18).apply {
+        header.addView(act.avatar(iniciais(acc.name), 18, corDe(acc.id), Color.parseColor("#0B0D18")).apply {
             (layoutParams as LayoutParams).marginStart = dp(8)
         })
         nameTv = act.text(acc.name, 13f, C.TEXT, true).apply {
@@ -134,19 +159,36 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         header.addView(act.iconButton(R.drawable.ic_refresh, "Recarregar", sizeDp = 34, iconDp = 16) { reload() })
         muteBtn = act.iconButton(R.drawable.ic_volume, "Som", sizeDp = 34, iconDp = 16) { act.toggleMute(this) }
         header.addView(muteBtn)
-        header.addView(act.iconButton(R.drawable.ic_sparkles, "Otimizar", sizeDp = 34, iconDp = 16) { act.optimize(this) })
+        optBtn = act.iconButton(R.drawable.ic_gauge, "Otimizar", sizeDp = 34, iconDp = 16) { act.optimize(this) }
+        header.addView(optBtn)
         header.addView(act.iconButton(R.drawable.ic_more, "Mais", sizeDp = 34, iconDp = 16) { act.accountMenu(acc) })
-        header.setOnClickListener { act.select(acc.id) }
-        addView(header, lp(MATCH, dp(40)))
-        body.setBackgroundColor(Color.BLACK)
-        addView(body, lp(MATCH, 0, 1f))
-        body.addView(act.text("carregando…", 13f, C.MUTED).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(MATCH, MATCH))
+    }
+
+    /** Quadro estreito (grade no celular): esconde botões que não cabem; ficam no menu "Mais". */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        post { applyNarrow(w) }
+    }
+
+    fun applyNarrow(w: Int) {
+        val narrow = w in 1 until dp(250)
+        val tiny = w in 1 until dp(235)
+        muteBtn.visibility = if (narrow) GONE else VISIBLE
+        optBtn.visibility = if (narrow) GONE else VISIBLE
+        badge.visibility = if (tiny || !running) GONE else VISIBLE
+    }
+
+    /** Recria o cabeçalho com as cores do tema novo (a conta continua aberta). */
+    fun restyle() {
+        buildHeader()
+        body.setBackgroundColor(C.GAME_BG)
         refreshHeader()
+        applyNarrow(width)
     }
 
     fun setGridStyle(grid: Boolean) {
-        background = if (grid) bg(C.BG, 12f, context, if (act.selectedId == acc.id) Color.parseColor("#8C8B5CF6") else C.LINE) else null
-        val pad = if (grid) dp(1) else 0
+        background = if (grid) bg(C.BG, 12f, context, if (act.selectedId == acc.id) C.ACCENT_LINE else C.LINE, if (Temas.atual.id == "pixel") 3f else 1f) else null
+        val pad = if (grid) dp(if (Temas.atual.id == "pixel") 3 else 1) else 0
         setPadding(pad, pad, pad, pad)
         clipToOutline = grid
     }
@@ -155,15 +197,15 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         nameTv.text = acc.name
         val down = wDownSince > 0 || wOffline
         val (txt, fg, bgc) = when {
-            state != null -> Triple("$state…", Color.parseColor("#FCD34D"), Color.parseColor("#1FF59E0B"))
-            wOffline -> Triple("sem internet", Color.parseColor("#FCA5A5"), Color.parseColor("#24EF4444"))
-            wDownSince > 0 -> Triple("recuperando…", Color.parseColor("#FCA5A5"), Color.parseColor("#24EF4444"))
-            else -> Triple(fmtDur(System.currentTimeMillis() - startedAt), C.TEXT2, Color.parseColor("#0DFFFFFF"))
+            state != null -> Triple("$state…", C.WARN_TEXT, alpha(C.WARN, 0x1F))
+            wOffline -> Triple("sem internet", C.BAD_TEXT, alpha(C.BAD, 0x24))
+            wDownSince > 0 -> Triple("recuperando…", C.BAD_TEXT, alpha(C.BAD, 0x24))
+            else -> Triple(fmtDur(System.currentTimeMillis() - startedAt), C.TEXT2, alpha(C.TEXT, 0x0D))
         }
-        badge.text = txt
+        badge.text = I18n.tr(txt)
         badge.setTextColor(fg)
         badge.background = bg(bgc, 6f, context)
-        badge.visibility = if (running) VISIBLE else GONE
+        badge.visibility = if (running && width !in 1 until dp(235)) VISIBLE else GONE
         (statusDot.background as? android.graphics.drawable.GradientDrawable)?.setColor(if (state != null || down) C.WARN else C.OK)
         val m = muted || Store.settings.muteAll
         muteBtn.setIcon(if (m) R.drawable.ic_volume_x else R.drawable.ic_volume, if (m) C.ACCENT else C.TEXT2)
@@ -200,7 +242,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         if (g.desktop) s.userAgentString = desktopUA(s.userAgentString)
         Profiles.cookies(acc.id).setAcceptThirdPartyCookies(wv, true)
         wv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
-        wv.setBackgroundColor(Color.BLACK)
+        wv.setBackgroundColor(C.GAME_BG)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(wv, MUTE_JS, setOf("*"))
         }
@@ -272,15 +314,20 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
     fun canGoBack() = webView?.canGoBack() == true
     fun goBack() { webView?.goBack() }
 
-    /** Cutuca a página: responde? tem internet? apareceu texto de queda? */
-    fun probe(words: List<String>, cb: (Probe) -> Unit) {
+    /** Cutuca a página: responde? tem internet? apareceu texto de queda ou gatilho? lê os dados do jogo e vê se está na tela de login. */
+    fun probe(words: List<String>, triggers: List<String>, fields: List<Campo>, cb: (Probe) -> Unit) {
         val wv = webView ?: return cb(Probe(alive = false))
         var done = false
         val timeout = Runnable { if (!done) { done = true; cb(Probe(alive = false)) } }
         handler.postDelayed(timeout, 8000)
+        val fs = JSONArray().apply { fields.forEach { put(JSONObject().put("name", it.name).put("sel", it.sel)) } }
         val js = "(function(){try{var t=((document.body&&document.body.innerText)||'').slice(0,30000).toLowerCase();" +
             "var k=${JSONArray(words)},h=null;for(var i=0;i<k.length;i++){if(t.indexOf(k[i])>=0){h=k[i];break;}}" +
-            "return JSON.stringify({o:navigator.onLine,h:h});}catch(e){return JSON.stringify({o:true,h:null});}})()"
+            "var g=${JSONArray(triggers)},th=[];for(var j=0;j<g.length;j++){if(t.indexOf(g[j])>=0)th.push(g[j]);}" +
+            "var fs=$fs,fv={};for(var m=0;m<fs.length;m++){try{var e=document.querySelector(fs[m].sel);" +
+            "if(e)fv[fs[m].name]=((e.innerText||e.textContent||'')+'').trim().slice(0,100);}catch(x){}}" +
+            "var lf=[].slice.call(document.querySelectorAll('input[type=password]')).some(function(e){return e.offsetParent!==null&&!e.value});" +
+            "return JSON.stringify({o:navigator.onLine,h:h,g:th,f:fv,l:lf});}catch(e){return JSON.stringify({o:true,h:null,g:[],f:{},l:false});}})()"
         wv.evaluateJavascript(js) { res ->
             if (done) return@evaluateJavascript
             done = true
@@ -288,10 +335,27 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
             try {
                 val inner = JSONArray("[$res]").optString(0, "{}")
                 val o = JSONObject(inner)
-                cb(Probe(true, o.optBoolean("o", true), if (o.isNull("h")) null else o.optString("h")))
+                val tr = o.optJSONArray("g")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+                val fv = HashMap<String, String>()
+                o.optJSONObject("f")?.let { f -> f.keys().forEach { k -> fv[k] = f.optString(k) } }
+                cb(Probe(true, o.optBoolean("o", true), if (o.isNull("h")) null else o.optString("h"), tr, fv, o.optBoolean("l")))
             } catch (_: Exception) {
                 cb(Probe(true))
             }
+        }
+    }
+
+    /** Roda um JS na página e devolve o texto (ou null se não respondeu em [timeoutMs]). */
+    fun evalText(js: String, timeoutMs: Long = 5000, cb: (String?) -> Unit) {
+        val wv = webView ?: return cb(null)
+        var done = false
+        val timeout = Runnable { if (!done) { done = true; cb(null) } }
+        handler.postDelayed(timeout, timeoutMs)
+        wv.evaluateJavascript(js) { res ->
+            if (done) return@evaluateJavascript
+            done = true
+            handler.removeCallbacks(timeout)
+            cb(try { JSONArray("[$res]").optString(0, "") } catch (_: Exception) { res })
         }
     }
 }
@@ -300,13 +364,15 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
 class TileLayout(ctx: Context) : ViewGroup(ctx) {
     var grid = false
     var selectedId: String? = null
-    private val gap = ctx.dp(6)
+    /** só mostra a conta escolhida (janela flutuante) */
+    var only: Boolean = false
+    private val gap get() = context.dp(Temas.atual.gap)
 
     fun tiles(): List<Tile> = (0 until childCount).map { getChildAt(it) as Tile }
 
     fun refresh() {
         for (t in tiles()) {
-            val show = grid || t.acc.id == selectedId
+            val show = (grid && !only) || t.acc.id == selectedId
             t.visibility = if (show) VISIBLE else INVISIBLE
             t.setGridStyle(grid)
             t.applyShown(show)
@@ -316,7 +382,8 @@ class TileLayout(ctx: Context) : ViewGroup(ctx) {
 
     private fun rects(w: Int, h: Int): List<Rect> {
         val n = childCount
-        if (!grid || n == 0) return List(n) { Rect(0, 0, w, h) }
+        if (!grid || only || n == 0) return List(n) { Rect(0, 0, w, h) }
+        if (Temas.atual.bento && n >= 3) return bento(w, h)
         val cols = if (w > h) ceil(sqrt(n.toDouble())).toInt() else if (n <= 2) 1 else 2
         val rows = ceil(n / cols.toDouble()).toInt()
         val cw = (w - gap * (cols + 1)) / cols
@@ -326,6 +393,44 @@ class TileLayout(ctx: Context) : ViewGroup(ctx) {
             val x = gap + c * (cw + gap); val y = gap + r * (ch + gap)
             Rect(x, y, x + cw, y + ch)
         }
+    }
+
+    /** Bento: a conta escolhida fica grande e as outras em volta. */
+    private fun bento(w: Int, h: Int): List<Rect> {
+        val ts = tiles()
+        val bigIdx = ts.indexOfFirst { it.acc.id == selectedId }.let { if (it < 0) 0 else it }
+        val others = ts.indices.filter { it != bigIdx }
+        val out = arrayOfNulls<Rect>(ts.size)
+        if (h >= w) {
+            // em pé: grande em cima, as outras em 2 colunas embaixo
+            val bigH = ((h - gap * 3) * 0.58).toInt()
+            out[bigIdx] = Rect(gap, gap, w - gap, gap + bigH)
+            val cols = if (others.size == 1) 1 else 2
+            val rows = ceil(others.size / cols.toDouble()).toInt()
+            val top = gap * 2 + bigH
+            val cw = (w - gap * (cols + 1)) / cols
+            val ch = (h - top - gap * rows) / rows
+            others.forEachIndexed { i, idx ->
+                val c = i % cols; val r = i / cols
+                val x = gap + c * (cw + gap); val y = top + r * (ch + gap)
+                out[idx] = Rect(x, y, x + cw, y + ch)
+            }
+        } else {
+            // deitado: grande à esquerda, as outras numa coluna à direita
+            val bigW = ((w - gap * 3) * 0.64).toInt()
+            out[bigIdx] = Rect(gap, gap, gap + bigW, h - gap)
+            val left = gap * 2 + bigW
+            val cols = if (others.size > 3) 2 else 1
+            val rows = ceil(others.size / cols.toDouble()).toInt()
+            val cw = (w - left - gap * cols) / cols
+            val ch = (h - gap * (rows + 1)) / rows
+            others.forEachIndexed { i, idx ->
+                val c = i % cols; val r = i / cols
+                val x = left + c * (cw + gap); val y = gap + r * (ch + gap)
+                out[idx] = Rect(x, y, x + cw, y + ch)
+            }
+        }
+        return out.map { it ?: Rect(0, 0, 0, 0) }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
