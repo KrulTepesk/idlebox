@@ -11,8 +11,8 @@
       },
       {
         "tipo": "melhoria",
-        "onde": "pc",
-        "texto": "Ícone novo do IdleBox e ícones da interface redesenhados."
+        "onde": "ambos",
+        "texto": "Ícone novo do IdleBox (no PC e no celular) e ícones da interface do PC redesenhados."
       },
       {
         "tipo": "novo",
