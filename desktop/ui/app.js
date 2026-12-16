@@ -10,12 +10,14 @@ const grid = $('#grid');
 const DEFAULT_CFG = {
   games: [], accounts: [],
   settings: {
-    layout: 'auto', blockAds: true, muteAll: false, eco: false, collapsed: false, closeToTray: true,
+    layout: 'auto', blockAds: true, muteAll: false, eco: false, collapsed: true, closeToTray: true, theme: 'neon',
     watch: true, watchSec: 30,
     // só textos da página de erro do navegador: frases como "desconectado" podem aparecer no chat do jogo
     dropWords: "não é possível acessar esta página, can't reach this page, err_internet_disconnected, err_connection_, err_name_not_resolved, err_network_changed",
-    alerts: { windows: true, eachDrop: false, discord: '', telegramToken: '', telegramChat: '' },
+    alerts: { windows: true, eachDrop: false, shot: true, discord: '', telegramToken: '', telegramChat: '' },
+    hotkeys: true, lang: 'auto',
   },
+  schedule: [], presets: [],
 };
 
 // Atalhos do "Adicionar jogo" (dá pra colocar qualquer site)
@@ -88,7 +90,7 @@ const limitOf = (a) => a.limitMB || 1536;
 function toast(text, kind = 'ok') {
   const t = document.createElement('div');
   t.className = 'toast ' + kind;
-  t.innerHTML = ic(kind === 'err' ? 'alert' : kind === 'info' ? 'sparkles' : 'check') + `<span>${esc(text)}</span>`;
+  t.innerHTML = ic(kind === 'err' ? 'alert' : kind === 'info' ? 'info' : 'check') + `<span>${esc(text)}</span>`;
   $('#toasts').appendChild(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 3500);
 }
@@ -162,13 +164,13 @@ async function optimize(id, reason = '') {
   scheduleLayout();
 }
 
-async function detach(id) {
+async function detach(id, floating = false) {
   const r = R(id), a = acc(id);
   r.detached = true;
   setPanelBody(id);
   scheduleLayout();
   try {
-    await invoke('detach', { ...openArgs(id), name: a.name });
+    await invoke('detach', { ...openArgs(id), name: a.name, floating });
     await invoke('set_muted', { id, muted: isMuted(id) });
   } catch (e) {
     r.detached = false;
@@ -200,10 +202,11 @@ listen('nav', ({ payload: { id, url } }) => {
 });
 
 // ---------- alertas ----------
-async function sendAlert(title, body) {
+async function sendAlert(title, body, shotOf = null) {
   const al = cfg.settings.alerts;
   try {
-    await invoke('alert', { title, body, cfg: { windows: !!al.windows, discord: al.discord || '', telegram_token: al.telegramToken || '', telegram_chat: al.telegramChat || '' } });
+    await invoke('alert', { title, body, shotOf: al.shot !== false ? shotOf : null,
+      cfg: { windows: !!al.windows, discord: al.discord || '', telegram_token: al.telegramToken || '', telegram_chat: al.telegramChat || '' } });
   } catch (e) { toast('Alerta não enviado: ' + e, 'err'); }
 }
 
@@ -218,11 +221,11 @@ async function watch(id) {
   w.last = Date.now();
   let res;
   try {
-    res = await invoke('probe', { id, words: dropWordsFor(a) });
+    res = await invoke('probe', { id, words: dropWordsFor(a), triggers: triggersOf(a), fields: fieldsOf(a) });
   } catch {
     // o webview da conta não existe (não abriu ou o processo morreu): tenta abrir de novo
     w.busy = false;
-    if (!R(id).running || r.state || r.detached) return;
+    if (!R(id).running || r.state || r.detached || !cfg.settings.watch) return;
     setState(id, 'abrindo');
     try {
       await invoke('open_account', openArgs(id));
@@ -235,6 +238,8 @@ async function watch(id) {
   }
   w.busy = false;
   if (!R(id).running || r.state) return;
+  if (res.alive) handleProbeExtras(id, res);
+  if (!cfg.settings.watch) return; // só gatilhos/dados/login
 
   if (res.alive && !res.online) { // sem internet: não adianta recarregar
     if (!w.offline) { w.offline = true; log(id, 'sem internet: esperando a conexão voltar', 'err'); updatePanelHead(id); }
@@ -267,7 +272,7 @@ async function watch(id) {
   if (w.attempts >= 4 && !w.alerted) {
     w.alerted = true;
     log(id, 'não voltou depois de 3 tentativas: precisa de você', 'err');
-    sendAlert(`🛑 ${a.name} precisa de você`, `${game(a.gameId)?.name} · ${why}. Tentei recuperar 3 vezes e não voltou.`);
+    sendAlert(`🛑 ${a.name} precisa de você`, `${game(a.gameId)?.name} · ${why}. Tentei recuperar 3 vezes e não voltou.`, id);
   }
   updatePanelHead(id);
   // tentativa 1 e 3: recarrega; 2 e 4+: reabre num processo novo
@@ -290,7 +295,7 @@ function buildPanel(id) {
       <div class="tools">
         <span class="wide-only">${TOOL('zoomOut', 'zoomOut', 'Diminuir zoom')}${TOOL('zoomIn', 'zoomIn', 'Aumentar zoom')}<span class="sep"></span></span>
         ${TOOL('reload', 'refresh', 'Recarregar (F5)')}${TOOL('mute', 'volume', 'Som')}
-        ${TOOL('optimize', 'sparkles', 'Otimizar: reabre num processo novo')}
+        ${TOOL('optimize', 'gauge', 'Otimizar: reabre num processo novo')}
         <span class="wide-only">${TOOL('detach', 'external', 'Destacar em outra janela')}</span>
         ${TOOL('focus', 'focus', 'Foco (só essa conta)')}<span class="sep"></span>${TOOL('stop', 'power', 'Desligar', 'stop')}
       </div></div><div class="pb"></div>`;
@@ -403,6 +408,20 @@ function layoutGrid() {
       ${hasGames ? '' : `<button class="btn primary" id="emptyAdd">${ic('plus')}Adicionar jogo</button>`}</div>`);
     $('#emptyAdd')?.addEventListener('click', addGame);
   }
+  // Bento: a conta escolhida fica grande e as outras em volta
+  const bento = curTheme().id === 'bento' && cfg.settings.layout === 'auto' && !focusId && n >= 3;
+  grid.classList.toggle('bento', bento);
+  const bigId = bento ? (panels.some((p) => p.dataset.id === selectedId) ? selectedId : panels[0].dataset.id) : null;
+  panels.forEach((p) => { p.classList.toggle('big', p.dataset.id === bigId); p.style.order = p.dataset.id === bigId ? '-1' : ''; });
+  if (bento) {
+    const small = n - 1;
+    const rows = small <= 4 ? 2 : 2 + Math.ceil((small - 4) / 3);
+    grid.style.gridTemplateColumns = n === 3 ? '2fr 1fr' : '2fr 1fr 1fr';
+    grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    renderCrumb();
+    scheduleLayout();
+    return;
+  }
   let cols = cfg.settings.layout === 'auto' ? Math.ceil(Math.sqrt(n)) : +cfg.settings.layout;
   cols = Math.max(1, Math.min(cols, n || 1));
   const rows = Math.max(1, Math.ceil(n / cols));
@@ -436,6 +455,7 @@ function renderSummary() {
       <td class="num">${r.running && r.mem ? fmtPct(r.cpu) : '—'}</td>
       <td class="num">${d.opt}</td>
       <td class="num ${d.drops ? 'warn' : ''}">${d.drops}</td>
+      <td class="num">${summaryData(a)}</td>
       <td class="last">${last ? `<time>${last.t}</time> ${esc(last.text)}` : '<span class="muted">—</span>'}</td>
       <td class="act"><button class="btn ghost sm" data-s="${r.running ? 'focus' : 'start'}">${ic(r.running ? 'focus' : 'play')}${r.running ? 'Ver' : 'Ligar'}</button></td>
     </tr>`;
@@ -445,11 +465,11 @@ function renderSummary() {
       ${kpi('layers', 'Contas ligadas', `${on.length}<span>/${accs.length}</span>`)}
       ${kpi('clock', 'Farmando hoje', fmtDur(ms), 'todas as contas somadas')}
       ${kpi('memory', 'Memória agora', totals.mem ? fmtMB(totals.mem) : '—', totals.mem ? fmtPct(totals.cpu) + ' de CPU' : '')}
-      ${kpi('sparkles', 'Otimizações hoje', opt)}
-      ${kpi('shield', 'Quedas hoje', drops, downNow ? `${downNow} recuperando agora` : drops ? 'todas recuperadas' : 'nenhuma 🎉', downNow ? 'bad' : '')}
+      ${kpi('gauge', 'Otimizações hoje', opt)}
+      ${kpi('shield', 'Quedas hoje', drops, downNow ? `${downNow} recuperando agora` : drops ? 'todas recuperadas' : 'nenhuma', downNow ? 'bad' : '')}
     </div>
     ${accs.length ? `<div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th>Conta</th><th>Status</th><th>Hoje</th><th>Memória</th><th>CPU</th><th>Otim.</th><th>Quedas</th><th>Último evento</th><th></th></tr></thead>
+      <thead><tr><th>Conta</th><th>Status</th><th>Hoje</th><th>Memória</th><th>CPU</th><th>Otim.</th><th>Quedas</th><th>Dados do jogo</th><th>Último evento</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table></div>` : '<div class="muted" style="padding:20px">Nenhuma conta ainda.</div>'}`;
   el.onclick = (e) => {
     const b = e.target.closest('[data-s]');
@@ -493,6 +513,7 @@ function select(id) {
   renderSidebar();
   renderDetails();
   Object.keys(rt).forEach(updatePanelHead);
+  if (curTheme().id === 'bento' && !focusId) layoutGrid();
 }
 
 function renderSidebar() {
@@ -514,6 +535,7 @@ function renderSidebar() {
       const row = document.createElement('div');
       row.className = 'acc' + (r.running ? ' on' : '') + (selectedId === a.id ? ' sel' : '');
       row.title = a.name;
+      dragRow(row, a);
       row.innerHTML = `<span class="dot ${r.state ? 'busy' : ''}"></span><span class="ini">${esc(initials(a.name))}</span><span class="name">${esc(a.name)}</span>
         <span class="mem" data-mem="${a.id}">${r.running && r.mem ? fmtMB(r.mem) : ''}</span>
         <button class="icon-btn" title="${r.running ? 'Desligar' : 'Ligar'}">${ic(r.running ? 'power' : 'play')}</button>`;
@@ -585,6 +607,8 @@ async function editGame(gid) {
         hint: 'Um por linha: Nome | endereço. Abrem numa janela com o login da conta.' },
       { key: 'dropWords', label: 'Textos que mostram que caiu (opcional)', value: g.dropWords || '',
         placeholder: 'ex.: você foi desconectado, sessão expirada', hint: 'Separados por vírgula. Se aparecer na tela, o vigia recarrega a conta.' },
+      { key: 'triggers', type: 'textarea', label: 'Gatilhos de alerta (opcional)', rows: 3, value: g.triggers || '',
+        placeholder: 'inventário cheio\nvocê morreu\ncaptcha', hint: 'Um por linha. Quando aparecer na tela de qualquer conta, você recebe um alerta (com print, se ligado). O IdleBox só avisa, não joga por você.' },
     ],
   });
   if (!res) return;
@@ -599,6 +623,7 @@ async function editGame(gid) {
   try { g.url = normUrl(res.url); } catch { return alertBox('Esse endereço não parece válido.'); }
   g.name = res.name;
   g.dropWords = res.dropWords;
+  g.triggers = res.triggers;
   g.links = res.links.split('\n').map((line) => {
     const [name, url] = line.includes('|') ? line.split('|').map((x) => x.trim()) : [hostOf(normSafe(line)), line.trim()];
     const u = normSafe(url);
@@ -627,6 +652,8 @@ async function deleteAccount(id, skipConfirm = false) {
   if (selectedId === id) selectedId = null;
   save();
   invoke('clear_profile', { id }).catch(() => {});
+  invoke('vault_delete', { id }).catch(() => {});
+  vaultIds.delete(id);
   renderAll();
 }
 
@@ -670,9 +697,15 @@ function renderDetails() {
     </div>
 
     <div class="sec">
+      <div class="sec-h">Dados do jogo <small>lidos da tela</small></div>
+      <div id="gData" class="gd"></div>
+      <button class="btn ghost add-field" data-a="addField" ${off || (r.detached ? 'disabled' : '')}>${ic('plus')}Acompanhar um número da tela</button>
+    </div>
+
+    <div class="sec">
       <div class="sec-h">Otimizar</div>
       <button class="opt" data-a="optimize" ${off || (r.detached ? 'disabled' : '')}>
-        <span class="oi">${ic('sparkles')}</span>
+        <span class="oi">${ic('gauge')}</span>
         <span><b>Otimizar agora</b><small>Reabre num processo novo e libera a memória acumulada</small></span>
         ${ic('chevronRight', 'chev')}
       </button>
@@ -696,10 +729,24 @@ function renderDetails() {
     </div>
 
     <div class="sec">
+      <div class="sec-h">Login salvo <small>${vaultIds.has(a.id) ? 'criptografado pelo Windows' : 'opcional'}</small></div>
+      ${vaultIds.has(a.id) ? `<div class="acts">
+        <button class="btn" data-a="fill" ${off || (r.detached ? 'disabled' : '')}>${ic('key')}Preencher agora</button>
+        <button class="btn" data-a="vaultSet">${ic('pencil')}Trocar</button>
+        <button class="btn danger full" data-a="vaultDel">${ic('trash')}Apagar login salvo</button>
+      </div>
+      <label class="set" style="margin-top:6px"><span>Entrar sozinho se cair o login</span><input type="checkbox" class="switch" id="dAutoLogin" ${a.autoLogin ? 'checked' : ''}></label>`
+      : `<button class="btn block" data-a="vaultSet">${ic('key')}Salvar usuário e senha</button>
+      <div class="hint" style="margin-top:6px">Fica guardado só neste PC, criptografado pelo Windows. Serve pra preencher o login quando o jogo deslogar.</div>`}
+    </div>
+
+    <div class="sec">
       <div class="sec-h">Conta</div>
       <div class="acts">
+        <button class="btn full" data-a="float" ${off}>${ic('pin')}${r.detached ? 'Voltar pra grade' : 'Janela flutuante (sempre por cima)'}</button>
         <button class="btn" data-a="rename">${ic('pencil')}Renomear</button>
         <button class="btn" data-a="logout">${ic('logout')}Sair do login</button>
+        <button class="btn full" data-a="report">${ic('bug')}Meu jogo não funciona</button>
         <button class="btn danger full" data-a="delete">${ic('trash')}Apagar conta</button>
         <button class="btn ${r.running ? 'danger' : 'primary'} full block" data-a="power">${ic(r.running ? 'power' : 'play')}${r.running ? 'Desligar' : 'Ligar'}</button>
       </div>
@@ -732,6 +779,20 @@ function renderDetails() {
         }
         break;
       case 'delete': deleteAccount(id); break;
+      case 'addField': addField(id); break;
+      case 'fill': fillLogin(id, true, false); break;
+      case 'vaultSet': setVault(id); break;
+      case 'vaultDel':
+        if (await confirmBox('Apagar o login salvo?', 'O usuário e a senha guardados desta conta vão ser apagados do cofre.')) {
+          await invoke('vault_delete', { id }).catch(() => {});
+          vaultIds.delete(id); a.autoLogin = false; save(); renderDetails();
+        }
+        break;
+      case 'float':
+        if (r.detached) invoke('close_detached', { id });
+        else detach(id, true);
+        break;
+      case 'report': openReport(id); break;
       case 'power': r.running ? stopAccount(id) : startAccount(id); break;
       default: panelAction(id, b.dataset.a);
     }
@@ -739,6 +800,9 @@ function renderDetails() {
   $('#dAuto').onchange = (e) => { a.autoOptimize = e.target.checked; save(); };
   $('#dLimit').onchange = (e) => { a.limitMB = Math.max(256, +e.target.value || 1536); save(); renderDetails(); };
   $('#dRestart').onchange = (e) => { a.restartHours = Math.max(0, Math.min(48, +e.target.value || 0)); save(); };
+  const al = $('#dAutoLogin');
+  if (al) al.onchange = (e) => { a.autoLogin = e.target.checked; save(); };
+  el.querySelectorAll('[data-rmf]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); removeField(a.gameId, +b.dataset.rmf); }));
   updateLive();
 }
 
@@ -802,6 +866,7 @@ function updateLive() {
   bar.style.width = pct + '%';
   bar.style.background = pct >= 100 ? 'var(--bad)' : pct >= 75 ? 'var(--warn)' : 'var(--ok)';
   $('#dBarTxt').textContent = r.mem ? Math.round(pct) + '% do limite' : '—';
+  updateGameData(a);
   spark($('#cMem'), r.samples.map((x) => x.mem), '#f97316');
   spark($('#cCpu'), r.samples.map((x) => x.cpu), '#22c55e');
 }
@@ -810,6 +875,7 @@ function updateLive() {
 // A cada 2 s (5 s com a janela minimizada). O Rust só faz varredura pesada a cada 15 s.
 let lastTick = Date.now(), lastUptimeSave = 0;
 async function tick() {
+  try { runSchedule(); } catch { /* regra estragada não para o resto */ }
   try {
     const now = Date.now(), dt = Math.min(now - lastTick, 15000); // PC hibernou: não conta o tempo dormindo
     lastTick = now;
@@ -829,7 +895,7 @@ async function tick() {
         r.samples.push({ mem: r.mem, cpu: r.cpu });
         if (r.samples.length > 90) r.samples.shift();
         if (r.detached) continue;
-        if (cfg.settings.watch && now - r.w.last > (cfg.settings.watchSec || 30) * 1000) watch(id);
+        if ((cfg.settings.watch || needsProbe(a)) && now - r.w.last > (cfg.settings.watchSec || 30) * 1000) watch(id);
         if (r.w.downSince) continue;
         const since = now - r.lastOpt;
         if (a.autoOptimize && r.mem > limitOf(a) && since > 120000) optimize(id, `otimizada sozinha (passou de ${fmtMB(limitOf(a))})`);
@@ -894,6 +960,7 @@ function fieldHtml(fl) {
     case 'action': return `<button type="button" class="btn" data-action="${fl.key}">${fl.icon ? ic(fl.icon) : ''}${esc(fl.label)}</button>`;
     case 'checkbox': return `<label class="f-check"><span><span>${esc(fl.label)}</span>${hint}</span><input type="checkbox" class="switch" name="${fl.key}" ${fl.value ? 'checked' : ''}></label>`;
     case 'textarea': return `<label>${esc(fl.label)}<textarea name="${fl.key}" rows="${fl.rows || 3}" placeholder="${esc(fl.placeholder)}">${esc(fl.value)}</textarea>${hint}</label>`;
+    case 'select': return `<label>${esc(fl.label)}<select name="${fl.key}">${fl.options.map(([v, t]) => `<option value="${esc(v)}" ${v === fl.value ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${hint}</label>`;
     case 'number': return `<label class="f-check"><span><span>${esc(fl.label)}</span>${hint}</span><input type="number" name="${fl.key}" value="${esc(fl.value)}" min="${fl.min ?? 0}" max="${fl.max ?? 9999}"></label>`;
     default: return `<label>${esc(fl.label)}<input name="${fl.key}" value="${esc(fl.value)}" placeholder="${esc(fl.placeholder)}" ${fl.required ? 'required' : ''} ${fl.secret ? 'type="password"' : ''}>${hint}</label>`;
   }
@@ -911,13 +978,81 @@ function renderAll() {
 }
 
 function applySettingsUI() {
-  app.classList.toggle('collapsed', !!cfg.settings.collapsed);
+  applyTheme(cfg.settings.theme);
   $('#btnCollapse').innerHTML = ic('chevronLeft');
   $('#btnCollapse').title = cfg.settings.collapsed ? 'Expandir barra' : 'Recolher barra';
   for (const [sel, key] of [['#setAds', 'blockAds'], ['#setMute', 'muteAll'], ['#setEco', 'eco']]) {
     $(sel).checked = !!cfg.settings[key];
     $(sel).closest('.toggle').classList.toggle('active', !!cfg.settings[key]);
   }
+}
+
+// ---------- temas (visual) ----------
+// side: como a barra de contas fica ao escolher o tema (o usuário ainda pode recolher/expandir)
+const THEMES = [
+  { id: 'neon', name: 'Neon', desc: 'Azul-noite e ciano, contas em ícones', side: 'rail', light: false, sw: ['#0a0d1c', '#0e1430', '#22d3ee', '#6d8ff2'] },
+  { id: 'comando', name: 'Barra de comando', desc: 'Âmbar, cantos retos, quadros colados', side: 'full', sw: ['#121212', '#1a1a1a', '#ffb347', '#3a3a3a'] },
+  { id: 'claro', name: 'Claro', desc: 'Fundo claro, verde, cartões soltos', side: 'full', light: true, sw: ['#f3f4f1', '#ffffff', '#16a34a', '#dfe3dc'] },
+  { id: 'taverna', name: 'Taverna RPG', desc: 'Madeira escura, dourado, molduras', side: 'full', sw: ['#120d09', '#1c150e', '#e3b558', '#6b5228'] },
+  { id: 'terminal', name: 'Terminal', desc: 'Verde fósforo, letra de código', side: 'full', sw: ['#050805', '#050805', '#9dff9d', '#1f5e1f'] },
+  { id: 'dock', name: 'Dock', desc: 'Contas num dock embaixo, coral', side: 'dock', sw: ['#141017', '#2a1d22', '#ff8a65', '#f3a3bd'] },
+  { id: 'cyber', name: 'Cyberpunk', desc: 'Amarelo e preto, cantos cortados', side: 'full', sw: ['#0b0b0d', '#fcee0a', '#fcee0a', '#ff2a6d'] },
+  { id: 'pixel', name: 'Pixel retrô', desc: 'Cara de 8-bit, bordas pixeladas', side: 'full', light: true, sw: ['#5c94fc', '#ffffff', '#e40058', '#f8b800'] },
+  { id: 'bento', name: 'Bento', desc: 'A conta escolhida fica grande', side: 'full', sw: ['#0f1720', '#16222d', '#2dd4bf', '#22354a'] },
+];
+const themeOf = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
+const curTheme = () => themeOf(cfg?.settings.theme);
+
+function applyTheme(id) {
+  const t = themeOf(id), root = document.documentElement;
+  root.dataset.theme = t.id;
+  root.classList.toggle('light', !!t.light);
+  root.classList.toggle('avatars', t.side === 'rail' || t.side === 'dock');
+  // o dock sempre mostra as contas como ícones
+  app.classList.toggle('collapsed', t.side === 'dock' || !!cfg.settings.collapsed);
+  lastLayout = '';
+  layoutGrid();
+  setTimeout(scheduleLayout, 60);
+  setTimeout(scheduleLayout, 260);
+}
+
+function miniPreview(t) {
+  const [bg, side, acc, alt] = t.sw;
+  const tile = (i) => `<i style="background:${i === 0 ? acc : alt};opacity:${i === 0 ? .9 : .55}"></i>`;
+  if (t.side === 'dock') {
+    return `<div class="mini" style="background:${bg};grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 12px">
+      ${tile(0)}${tile(1)}${tile(2)}${tile(3)}<i style="grid-column:1/-1;background:${side};margin:0 25%"></i></div>`;
+  }
+  if (t.id === 'bento') {
+    return `<div class="mini" style="background:${bg};grid-template-columns:12px 2fr 1fr 1fr;grid-template-rows:1fr 1fr">
+      <i style="grid-row:1/-1;background:${side}"></i><i style="grid-row:1/-1;background:${acc};opacity:.9"></i>${tile(1)}${tile(2)}${tile(3)}${tile(1)}</div>`;
+  }
+  const w = t.side === 'rail' ? 10 : 22;
+  return `<div class="mini" style="background:${bg};grid-template-columns:${w}px 1fr 1fr;grid-template-rows:1fr 1fr">
+    <i style="grid-row:1/-1;background:${side}"></i>${tile(0)}${tile(1)}${tile(2)}${tile(3)}</div>`;
+}
+
+async function openThemes() {
+  const before = cfg.settings.theme || 'neon';
+  let pick = before;
+  const html = `<div class="themes">${THEMES.map((t) => `<button type="button" class="th${t.id === before ? ' on' : ''}" data-t="${t.id}">
+      ${miniPreview(t)}<b>${esc(t.name)}${t.id === 'neon' ? '<em>padrão</em>' : ''}</b><small>${esc(t.desc)}</small></button>`).join('')}</div>`;
+  const res = await ask({
+    title: 'Visual do IdleBox', html, wide: true, okLabel: 'Usar este',
+    onMount: (f) => f.querySelectorAll('.th').forEach((b) => (b.onclick = () => {
+      pick = b.dataset.t;
+      f.querySelectorAll('.th').forEach((x) => x.classList.toggle('on', x === b));
+      cfg.settings.theme = pick;
+      applyTheme(pick); // mostra na hora; se cancelar, volta
+    })),
+  });
+  if (!res) { cfg.settings.theme = before; applyTheme(before); return; }
+  cfg.settings.theme = pick;
+  const t = themeOf(pick);
+  if (pick !== before && t.side !== 'dock') cfg.settings.collapsed = t.side === 'rail';
+  save();
+  applySettingsUI();
+  toast(`Visual: ${t.name}`);
 }
 
 // ---------- atualização (GitHub) ----------
@@ -1010,7 +1145,7 @@ async function openChangelog(since = null) {
   const [list, current] = await Promise.all([loadChangelog(), invoke('app_version').catch(() => '')]);
   const updatedTo = since ? list.find((v) => v.versao === current) : null;
   await ask({
-    title: updatedTo ? `Atualizado para a v${current} 🎉` : 'Novidades',
+    title: updatedTo ? `Atualizado para a v${current}` : 'Novidades',
     text: updatedTo ? 'Veja o que mudou (em destaque o que é novo pra você):' : '',
     html: changelogHtml(list, since, current),
     okLabel: 'Fechar',
@@ -1052,16 +1187,31 @@ async function openSettings() {
         if (info?.available) $('#modalCancel').click(); // a faixa verde aparece no topo
       };
       f.querySelector('[data-action=news]').onclick = () => { $('#modalCancel').click(); setTimeout(() => openChangelog(), 50); };
+      f.querySelector('[data-action=sched]').onclick = () => { $('#modalCancel').click(); setTimeout(openSchedule, 50); };
+      f.querySelector('[data-action=presets]').onclick = () => { $('#modalCancel').click(); setTimeout(openPresets, 50); };
+      f.querySelector('[data-action=export]').onclick = () => { $('#modalCancel').click(); setTimeout(exportCfg, 50); };
+      f.querySelector('[data-action=import]').onclick = () => { $('#modalCancel').click(); setTimeout(importCfg, 50); };
+      f.querySelector('[data-action=report]').onclick = () => { $('#modalCancel').click(); setTimeout(() => openReport(selectedId), 50); };
+      f.querySelector('[data-action=theme]').onclick = () => { $('#modalCancel').click(); setTimeout(() => openThemes(), 50); };
       f.querySelector('[data-action=test]').onclick = () => {
         const tmp = {
           windows: f.elements.alertWin.checked, discord: f.elements.discord.value.trim(),
           telegram_token: f.elements.tgToken.value.trim(), telegram_chat: f.elements.tgChat.value.trim(),
         };
-        invoke('alert', { title: '🔔 Teste do IdleBox', body: 'Se você está vendo isso, os alertas estão funcionando.', cfg: tmp })
+        invoke('alert', { title: 'Teste do IdleBox', body: 'Se você está vendo isso, os alertas estão funcionando.', cfg: tmp })
           .then(() => toast('Alerta de teste enviado')).catch((e) => toast(String(e), 'err'));
       };
     },
     fields: [
+      { type: 'section', label: 'Aparência' },
+      { key: 'theme', type: 'action', label: `Visual: ${curTheme().name} (trocar)`, icon: 'palette' },
+      { key: 'lang', type: 'select', label: 'Idioma', value: st.lang || 'auto', hint: 'Vale quando o IdleBox reiniciar',
+        options: [['auto', 'Automático (do Windows)'], ['pt', 'Português'], ['en', 'English'], ['es', 'Español']] },
+      { type: 'section', label: 'Atalhos e automação' },
+      { key: 'hotkeys', type: 'checkbox', label: 'Atalhos de teclado globais', value: st.hotkeys !== false,
+        hint: 'Funcionam mesmo com outro programa na frente: Ctrl+Alt+1…9 mostra a conta, Ctrl+Alt+0 volta pra grade, Ctrl+Alt+H mostra/esconde o IdleBox' },
+      { key: 'sched', type: 'action', label: `Agendador (${(cfg.schedule || []).length} regra(s))`, icon: 'timer' },
+      { key: 'presets', type: 'action', label: `Arranjos salvos (${(cfg.presets || []).length})`, icon: 'layers' },
       { type: 'section', label: 'Windows' },
       { key: 'autostart', type: 'checkbox', label: 'Iniciar com o Windows', value: autostart, hint: 'Abre minimizado na bandeja e religa as contas' },
       { key: 'closeToTray', type: 'checkbox', label: 'Fechar no X manda pra bandeja', value: st.closeToTray, hint: 'As contas continuam rodando. Sair pelo ícone da bandeja.' },
@@ -1075,17 +1225,24 @@ async function openSettings() {
       { key: 'discord', label: 'Webhook do Discord (opcional)', value: al.discord, placeholder: 'https://discord.com/api/webhooks/...', secret: true },
       { key: 'tgToken', label: 'Telegram: token do bot (opcional)', value: al.telegramToken, placeholder: '123456:ABC...', secret: true },
       { key: 'tgChat', label: 'Telegram: seu chat id', value: al.telegramChat, placeholder: '123456789' },
+      { key: 'shot', type: 'checkbox', label: 'Mandar print da conta junto', value: al.shot !== false, hint: 'Vale pro Discord e pro Telegram (gatilhos e quedas que precisam de você)' },
       { key: 'test', type: 'action', label: 'Enviar alerta de teste', icon: 'bell' },
+      { type: 'section', label: 'Backup e ajuda' },
+      { key: 'export', type: 'action', label: 'Exportar configurações', icon: 'download' },
+      { key: 'import', type: 'action', label: 'Importar configurações', icon: 'upload' },
+      { key: 'report', type: 'action', label: 'Meu jogo não funciona', icon: 'bug' },
       { type: 'section', label: `Versão ${version}` },
       { key: 'update', type: 'action', label: 'Procurar atualização', icon: 'download' },
-      { key: 'news', type: 'action', label: 'Ver novidades de cada versão', icon: 'sparkles' },
+      { key: 'news', type: 'action', label: 'Ver novidades de cada versão', icon: 'news' },
     ],
   });
   if (!res) return;
   Object.assign(st, {
     closeToTray: res.closeToTray, watch: res.watch, watchSec: Math.max(10, Math.min(600, res.watchSec || 30)), dropWords: res.dropWords,
   });
-  Object.assign(al, { windows: res.alertWin, eachDrop: res.eachDrop, discord: res.discord, telegramToken: res.tgToken, telegramChat: res.tgChat });
+  Object.assign(al, { windows: res.alertWin, eachDrop: res.eachDrop, shot: res.shot, discord: res.discord, telegramToken: res.tgToken, telegramChat: res.tgChat });
+  if (res.hotkeys !== (st.hotkeys !== false)) { st.hotkeys = res.hotkeys; invoke('set_hotkeys', { on: !!res.hotkeys }).catch(() => {}); }
+  if (res.lang !== (st.lang || 'auto')) { st.lang = res.lang; toast('O idioma muda quando o IdleBox reiniciar', 'info'); }
   save();
   invoke('set_close_to_tray', { on: !!st.closeToTray });
   if (res.autostart !== autostart) invoke('autostart_set', { on: res.autostart }).catch((e) => toast(String(e), 'err'));
@@ -1095,8 +1252,14 @@ async function openSettings() {
 
 $('#btnSettings').innerHTML = ic('settings') + '<span class="t-txt">Configurações</span>';
 $('#btnSettings').onclick = openSettings;
-$('#btnNews').innerHTML = ic('sparkles') + '<span class="t-txt">Novidades</span>';
+$('#btnNews').innerHTML = ic('news') + '<span class="t-txt">Novidades</span>';
 $('#btnNews').onclick = () => openChangelog();
+$('#btnTheme').innerHTML = ic('palette') + '<span class="t-txt">Visual</span>';
+$('#btnTheme').onclick = openThemes;
+$('#btnSched').innerHTML = ic('timer') + '<span class="t-txt">Agendador</span>';
+$('#btnSched').onclick = () => openSchedule();
+$('#btnPresets').innerHTML = ic('layers') + '<span class="t-txt">Arranjos</span>';
+$('#btnPresets').onclick = () => openPresets();
 $('#updBanner').onclick = askUpdate;
 listen('tray-mute', () => { $('#setMute').checked = !$('#setMute').checked; $('#setMute').dispatchEvent(new Event('change')); });
 
@@ -1136,13 +1299,20 @@ document.addEventListener('keydown', (e) => {
 });
 
 (async () => {
+  // espera o extras.js e o resto da página carregarem antes de começar
+  if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok, { once: true }));
   hydrateIcons();
   const loaded = await invoke('load_config');
   cfg = loaded && typeof loaded === 'object'
     ? { ...DEFAULT_CFG, ...loaded, settings: { ...DEFAULT_CFG.settings, ...(loaded.settings || {}) } }
     : structuredClone(DEFAULT_CFG);
   cfg.settings.alerts = { ...DEFAULT_CFG.settings.alerts, ...(cfg.settings.alerts || {}) };
+  if (loaded && !loaded.settings?.theme) { cfg.settings.theme = 'neon'; cfg.settings.collapsed = true; }
   invoke('set_close_to_tray', { on: !!cfg.settings.closeToTray });
+  cfg.schedule ||= []; cfg.presets ||= [];
+  setLang(cfg.settings.lang);
+  invoke('set_hotkeys', { on: cfg.settings.hotkeys !== false }).catch(() => {});
+  vaultIds = new Set(await invoke('vault_list').catch(() => []));
   applySettingsUI();
   const auto = cfg.accounts.filter((a) => a.autostart);
   selectedId = auto[0]?.id || cfg.accounts[0]?.id || null;

@@ -1,6 +1,14 @@
 'use strict';
 // Ícones em SVG (traço), no estilo "lucide". ic('nome') devolve o <svg>.
 const ICONS = {
+  key: '<path d="M14.5 4a5.5 5.5 0 1 1-4.7 8.4L3 19.2V21h3v-2h2v-2h2l1.6-1.6"/><path d="M16.5 7.5h.01"/>',
+  pin: '<path d="M9 3h6"/><path d="M10 3v6l-3 4h10l-3-4V3"/><path d="M12 13v8"/>',
+  bug: '<path d="M8 8h8v6a4 4 0 0 1-8 0z"/><path d="M9.5 8a2.5 2.5 0 0 1 5 0"/><path d="M4 11h4M16 11h4M4 17h4M16 17h4M12 10v8"/>',
+  upload: '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v5h16v-5"/>',
+  gauge: '<path d="M4 18a9 9 0 1 1 16 0"/><path d="M12 14l4-5"/><path d="M12 14h.01"/>',
+  news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5M8 16h3"/>',
+  info: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 11v6M12 7.5v.5"/>',
+  palette: '<path d="M12 3a9 9 0 0 0 0 18c1.2 0 2-.8 2-2 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.1-4-7.5-9-7.5z"/><path d="M7.5 12h.01M9.5 7.5h.01M14.5 7.5h.01"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
   volume: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
   volumeX: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
@@ -39,7 +47,7 @@ const ICONS = {
   timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/>',
 };
 function ic(name, cls = '') {
-  return `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
+  return `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">${ICONS[name] || ''}</svg>`;
 }
 function hydrateIcons(root = document) {
   root.querySelectorAll('[data-ico]').forEach((el) => { el.innerHTML = ic(el.dataset.ico); el.removeAttribute('data-ico'); });

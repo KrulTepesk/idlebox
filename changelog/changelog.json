@@ -1,5 +1,82 @@
 [
   {
+    "versao": "0.6.0",
+    "data": "2026-12-15",
+    "titulo": "Visual novo, alertas com print e muito mais",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Visual novo (Neon) e 9 estilos pra escolher em Visual: Neon, Barra de comando, Claro, Taverna RPG, Terminal, Dock, Cyberpunk, Pixel retrô e Bento. A troca aparece na hora."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Ícone novo do IdleBox e ícones da interface redesenhados."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Gatilhos de alerta: em Editar jogo, escreva textos como \"inventário cheio\" ou \"você morreu\". Quando aparecerem na tela de qualquer conta, chega alerta no Windows, Discord ou Telegram. O IdleBox só avisa, não joga por você."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Os alertas do Discord e do Telegram podem levar um print da conta junto."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Dados do jogo: escolha um número na tela (ouro, nível, XP…) e veja o valor, quanto sobe por hora e um gráfico. Aparece também no Resumo."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Agendador: liga, desliga ou reinicia contas em horários e dias marcados."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Atalhos globais: Ctrl+Alt+1…9 mostra a conta, Ctrl+Alt+0 volta pra grade e Ctrl+Alt+H mostra/esconde o IdleBox (dá pra desligar nas Configurações)."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Arraste as contas na barra pra mudar a ordem, e salve arranjos (quais contas ficam ligadas + jeito da grade) pra trocar com um clique."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Janela flutuante: deixa uma conta numa janela pequena sempre por cima dos outros programas."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Cofre de logins: guarde usuário e senha de cada conta (criptografados pelo Windows) e preencha com um clique, ou deixe entrar sozinho quando o jogo deslogar."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Botão \"Meu jogo não funciona\": abre um relato no GitHub já preenchido com o jogo, a versão e o histórico da conta."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Exportar e importar configurações (jogos, contas, ajustes, agendador e arranjos) num arquivo."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Interface em inglês e espanhol (Configurações > Idioma)."
+      },
+      {
+        "tipo": "aviso",
+        "onde": "android",
+        "texto": "Essas novidades chegam no Android numa próxima versão."
+      }
+    ]
+  },
+  {
     "versao": "0.5.1",
     "data": "2026-12-15",
     "titulo": "Aviso de atualização com um clique",

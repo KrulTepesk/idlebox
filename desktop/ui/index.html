@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="neon" class="avatars">
 <head>
   <meta charset="utf-8">
   <title>IdleBox</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="themes.css">
 </head>
 <body>
   <div id="app">
     <aside id="sidebar">
       <div class="brand">
-        <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12z"/><path d="M12 7.5 16.5 12 12 16.5 7.5 12z" class="inner"/></svg></div>
+        <img class="logo" src="logo.png" alt="IdleBox" draggable="false">
         <div class="brand-text"><b>IdleBox</b><small>navegador de idle</small></div>
         <button class="icon-btn collapse" id="btnCollapse" title="Recolher barra"></button>
       </div>
@@ -21,6 +22,9 @@
       <div class="spacer"></div>
 
       <div class="settings">
+        <button id="btnTheme" class="toggle" title="Trocar o visual do IdleBox"></button>
+        <button id="btnSched" class="toggle" title="Ligar, desligar ou reiniciar contas em horários marcados"></button>
+        <button id="btnPresets" class="toggle" title="Salvar e trocar grupos de contas ligadas"></button>
         <button id="btnNews" class="toggle" title="Novidades de cada versão"></button>
         <button id="btnSettings" class="toggle" title="Configurações"></button>
         <label class="toggle" title="Contas fora da tela param de desenhar e usam menos memória. O jogo continua rodando.">
@@ -79,6 +83,8 @@
   </div>
 
   <script src="icons.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
+  <script src="extras.js"></script>
 </body>
 </html>

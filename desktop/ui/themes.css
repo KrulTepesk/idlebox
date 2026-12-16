@@ -1,0 +1,257 @@
+/* =====================================================================
+   Temas do IdleBox. O padrão (Neon) está no :root do styles.css.
+   Cada tema troca as variáveis e, quando precisa, um pouco do formato.
+   ===================================================================== */
+
+/* ---------- partes comuns ---------- */
+.ph .pname, .brand-text b, #modalForm h3, .d-head h2, .empty h2 { font-family: var(--font-h); }
+.stat b, .kpi b, .card b, .acc .mem, .badge, .tbl .num { font-family: var(--font-num); }
+
+/* Avatares (trilho do Neon e dock) */
+html.avatars #app.collapsed .acc {
+  width: 44px; height: 44px; margin: 5px auto; border-radius: 14px; color: #0b0d18; font-weight: 800;
+  background: var(--av1); transition: transform .12s var(--ease), filter .15s;
+}
+html.avatars #app.collapsed .accs .acc:nth-child(4n+2) { background: var(--av2); }
+html.avatars #app.collapsed .accs .acc:nth-child(4n+3) { background: var(--av3); }
+html.avatars #app.collapsed .accs .acc:nth-child(4n+4) { background: var(--av4); }
+html.avatars #app.collapsed .acc:not(.on) { filter: saturate(.2) brightness(.62); }
+html.avatars #app.collapsed .acc:hover { transform: translateY(-2px); filter: none; }
+html.avatars #app.collapsed .acc.sel { outline: 2px solid var(--accent); outline-offset: 3px; }
+html.avatars #app.collapsed .acc.sel::before { display: none; }
+html.avatars #app.collapsed .acc .ini { font-size: 13px; }
+html.avatars #app.collapsed .acc .dot { top: -3px; right: -3px; width: 12px; height: 12px; border: 3px solid var(--bg); box-shadow: none; background: var(--muted); }
+html.avatars #app.collapsed .acc.on .dot { background: var(--ok); }
+html.avatars #app.collapsed .acc .dot.busy { background: var(--warn); }
+html.avatars #app.collapsed .game { background: transparent; border: 0; }
+
+/* ---------- 1 · Neon (padrão) ---------- */
+html[data-theme="neon"] { --grad: none; --av1: #2fc4a4; --av2: #6d8ff2; --av3: #e0708f; --av4: #d9b443; }
+html[data-theme="neon"] #app.collapsed { --sidebar: 76px; }
+html[data-theme="neon"] #sidebar, html[data-theme="neon"] #topbar, html[data-theme="neon"] #details { backdrop-filter: blur(14px); }
+html[data-theme="neon"] .logo { background: var(--accent); }
+html[data-theme="neon"] #grid { gap: 12px; padding: 12px; }
+html[data-theme="neon"] .panel { border-color: rgba(255,255,255,.1); box-shadow: 0 10px 40px -12px #000a; }
+html[data-theme="neon"] .panel.sel { border-color: rgba(34,211,238,.65); box-shadow: 0 0 0 1px rgba(34,211,238,.25); }
+html[data-theme="neon"] .stat { height: 34px; border-radius: 9px; background: rgba(255,255,255,.035); }
+html[data-theme="neon"] .kpi, html[data-theme="neon"] .tbl-wrap, html[data-theme="neon"] .card { border-radius: 16px; }
+
+/* ---------- 2 · Barra de comando (âmbar, cantos retos) ---------- */
+html[data-theme="comando"] {
+  --bg: #121212; --bg-img: none; --surface: #1a1a1a; --surface-2: #202020; --surface-3: #2a2a2a;
+  --line: #2a2a2a; --line-2: #383838; --text: #e8e2d6; --text-2: #b9b1a2; --muted: #7d7668;
+  --accent: #ffb347; --accent-rgb: 255, 179, 71; --accent-text: #ffc77a; --accent-hover: #ffc061; --on-accent: #1a1208;
+  --accent-2: #ff7a45; --grad: none; --ok: #3ddc84; --game-bg: #0c0c0c; --scroll: #333; --switch-off: #3a3a3a;
+  --toast-bg: #1f1f1ff2; --overlay: rgba(0,0,0,.7); --panel-r: 2px; --font-num: Consolas, "Cascadia Mono", monospace;
+}
+html[data-theme="comando"] * { border-radius: 2px !important; }
+html[data-theme="comando"] .dot, html[data-theme="comando"] .switch, html[data-theme="comando"] .switch::after { border-radius: 2px !important; }
+html[data-theme="comando"] #grid { gap: 2px; padding: 0; background: #2a2a2a; }
+html[data-theme="comando"] .panel { border: 0; }
+html[data-theme="comando"] .panel.sel { box-shadow: inset 0 0 0 2px var(--accent); }
+html[data-theme="comando"] .ph { background: #000; font-family: var(--font-num); }
+html[data-theme="comando"] .logo { background: var(--accent); }
+html[data-theme="comando"] .brand-text b { letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
+html[data-theme="comando"] .acc.sel::before { left: 0; top: 0; bottom: 0; width: 3px; }
+
+/* ---------- 3 · Claro (verde, cartões flutuantes) ---------- */
+html[data-theme="claro"] {
+  --bg: #f3f4f1; --bg-img: none; --surface: #ffffff; --surface-2: #f4f5f2; --surface-3: #e9ebe6;
+  --line: rgba(0,0,0,.07); --line-2: rgba(0,0,0,.13); --text: #1f2a24; --text-2: #4d5850; --muted: #7d877f;
+  --accent: #16a34a; --accent-rgb: 22, 163, 74; --accent-text: #15803d; --accent-hover: #15924a; --on-accent: #fff;
+  --accent-2: #0ea5e9; --grad: none; --ok: #16a34a; --warn: #d97706; --game-bg: #e9ebe6; --scroll: #cfd5cc; --switch-off: #cfd5cc;
+  --toast-bg: #fffffff2; --overlay: rgba(30,40,35,.35); --track: rgba(0,0,0,.08); --panel-r: 16px;
+}
+html[data-theme="claro"] #app { gap: 12px; padding: 12px; }
+html[data-theme="claro"] #sidebar, html[data-theme="claro"] #details { border: 0; border-radius: 18px; box-shadow: 0 2px 12px #0000000d; }
+html[data-theme="claro"] main { gap: 0; }
+html[data-theme="claro"] #topbar { border: 0; border-radius: 16px; box-shadow: 0 2px 12px #0000000d; }
+html[data-theme="claro"] #grid { padding: 12px 0 0; gap: 12px; }
+html[data-theme="claro"] .panel { border: 0; box-shadow: 0 2px 12px #0000000f; background: #fff; padding: 0 8px 8px; }
+html[data-theme="claro"] .panel .pb { border-radius: 10px; overflow: hidden; background: var(--game-bg); }
+html[data-theme="claro"] .ph { background: transparent; border: 0; }
+html[data-theme="claro"] .panel.sel { box-shadow: 0 0 0 2px var(--accent), 0 6px 20px rgba(22,163,74,.18); }
+html[data-theme="claro"] .game { background: #fff; }
+
+/* ---------- 4 · Taverna RPG (madeira e dourado) ---------- */
+html[data-theme="taverna"] {
+  --bg: #120d09; --bg-img: radial-gradient(900px 500px at 50% 0, #2a1f14, #120d09 70%);
+  --surface: #1c150e; --surface-2: #261c12; --surface-3: #33261a; --line: #3d2f1c; --line-2: #6b5228;
+  --text: #eadcc0; --text-2: #c9b796; --muted: #9a8762;
+  --accent: #e3b558; --accent-rgb: 227, 181, 88; --accent-text: #f0c978; --accent-hover: #edc26b; --on-accent: #1b1208;
+  --accent-2: #c9733a; --grad: linear-gradient(#d9a447, #9a6a22); --ok: #7cc46a; --game-bg: #0d0a07;
+  --scroll: #4a3a20; --switch-off: #3d2f1c; --toast-bg: #221910f2; --overlay: rgba(10,6,3,.75); --panel-r: 6px;
+  --font: Georgia, "Times New Roman", serif;
+}
+html[data-theme="taverna"] .panel { border: 3px solid #6b5228; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(201,147,58,.25); }
+html[data-theme="taverna"] .panel.sel { border-color: var(--accent); box-shadow: 0 0 18px rgba(227,181,88,.25); }
+html[data-theme="taverna"] .ph { background: linear-gradient(#2b2015, #1c150e); border-bottom: 2px solid #6b5228; }
+html[data-theme="taverna"] #topbar { background: linear-gradient(#2b2015, #1c150e); border-bottom: 2px solid #6b5228; }
+html[data-theme="taverna"] .brand-text b { color: var(--accent); font-size: 17px; text-shadow: 0 2px 0 #000; }
+html[data-theme="taverna"] .logo { background: linear-gradient(#c9933a, #8a5f1f); border: 1px solid var(--accent); }
+html[data-theme="taverna"] .logo path, html[data-theme="taverna"] .logo path.inner { fill: #1b1208; }
+html[data-theme="taverna"] .game { border-color: #4a3a20; }
+html[data-theme="taverna"] .btn { box-shadow: inset 0 1px 0 #ffffff14; }
+html[data-theme="taverna"] .btn.primary { background: var(--grad); }
+
+/* ---------- 5 · Terminal (fósforo verde) ---------- */
+html[data-theme="terminal"] {
+  --bg: #050805; --bg-img: none; --surface: #050805; --surface-2: #0b140b; --surface-3: #123012;
+  --line: #1f5e1f; --line-2: #2c7a2c; --text: #c8ffc8; --text-2: #9dff9d; --muted: #4f9f4f;
+  --accent: #9dff9d; --accent-rgb: 157, 255, 157; --accent-text: #c8ffc8; --accent-hover: #b8ffb8; --on-accent: #041004;
+  --accent-2: #57d957; --grad: none; --ok: #9dff9d; --warn: #ffd75e; --bad: #ff6b6b; --game-bg: #000;
+  --scroll: #1f5e1f; --switch-off: #123012; --toast-bg: #050805f2; --overlay: rgba(0,0,0,.8); --track: #123012; --panel-r: 0;
+  --font: Consolas, "Cascadia Mono", "Courier New", monospace;
+}
+html[data-theme="terminal"] * { border-radius: 0 !important; }
+html[data-theme="terminal"] .panel { border: 1px solid var(--line); }
+html[data-theme="terminal"] .panel.sel { border-color: var(--accent); box-shadow: none; }
+html[data-theme="terminal"] .ph { background: #050805; }
+html[data-theme="terminal"] .ph .pname::before { content: "> "; color: var(--muted); }
+html[data-theme="terminal"] .acc.sel { background: var(--accent); color: var(--on-accent); }
+html[data-theme="terminal"] .acc.sel .mem, html[data-theme="terminal"] .acc.sel .icon-btn { color: var(--on-accent); }
+html[data-theme="terminal"] .logo { background: none; border: 1px solid var(--line-2); }
+html[data-theme="terminal"] .brand-text b::after { content: "_"; animation: pulse 1s steps(1) infinite; }
+html[data-theme="terminal"] .game { background: transparent; }
+
+/* ---------- 6 · Dock (vidro coral, contas embaixo) ---------- */
+html[data-theme="dock"] {
+  --bg: #141017; --bg-img: radial-gradient(900px 600px at 10% 0, #3b1f2b, transparent), radial-gradient(900px 600px at 100% 100%, #40291a, transparent), #141017;
+  --surface: rgba(30, 20, 26, .72); --surface-2: rgba(255,255,255,.06); --surface-3: rgba(255,255,255,.1);
+  --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16); --text: #fbeee6; --text-2: #d6c1b6; --muted: #9c857b;
+  --accent: #ff8a65; --accent-rgb: 255, 138, 101; --accent-text: #ffb38a; --accent-hover: #ff9e7e; --on-accent: #2a120a;
+  --accent-2: #f08cae; --grad: none; --game-bg: #0d0a0c; --scroll: #4a343c;
+  --switch-off: #4a343c; --toast-bg: #2a1d22f2; --overlay: rgba(10,6,8,.7); --panel-r: 20px;
+  --av1: #ffb07a; --av2: #f3a3bd; --av3: #ef7a7a; --av4: #d8c4a4;
+}
+html[data-theme="dock"] #app { grid-template-columns: minmax(0, 1fr) var(--details); grid-template-rows: minmax(0, 1fr) auto; }
+html[data-theme="dock"] main { grid-row: 1; grid-column: 1; }
+html[data-theme="dock"] #details { grid-row: 1; grid-column: 2; backdrop-filter: blur(14px); }
+html[data-theme="dock"] #sidebar {
+  grid-row: 2; grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; height: 92px;
+  margin: 0 auto 12px; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 24px; max-width: calc(100vw - 24px);
+  overflow-x: auto; overflow-y: hidden; backdrop-filter: blur(16px); box-shadow: 0 10px 40px -10px #000c;
+}
+html[data-theme="dock"] #sidebar .spacer { display: none; }
+html[data-theme="dock"] #btnCollapse { display: none; }
+html[data-theme="dock"] .brand { flex-direction: row; padding: 0; }
+html[data-theme="dock"] .logo { background: var(--accent); }
+html[data-theme="dock"] .games { flex-direction: row; overflow: visible; margin: 0; padding: 0; }
+html[data-theme="dock"] .game { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-left: 1px solid var(--line-2) !important; border-radius: 0 !important; }
+html[data-theme="dock"] .gh { padding: 0 2px; flex-direction: column; }
+html[data-theme="dock"] .accs { display: flex; gap: 8px; }
+html[data-theme="dock"] #app.collapsed .acc { margin: 0; }
+html[data-theme="dock"] .add-acc { width: 34px; height: 44px; justify-content: center; padding: 0; }
+html[data-theme="dock"] .add-game { width: 48px; height: 48px; flex: none; border-radius: 15px; }
+html[data-theme="dock"] .settings { flex-direction: row; border-top: 0; padding: 0 0 0 10px; border-left: 1px solid var(--line-2); }
+html[data-theme="dock"] .toggle { width: 40px; height: 40px; border-radius: 12px; }
+html[data-theme="dock"] #grid { gap: 12px; padding: 12px; }
+html[data-theme="dock"] #toasts { bottom: 116px; }
+
+/* ---------- 7 · Cyberpunk (amarelo e preto) ---------- */
+html[data-theme="cyber"] {
+  --bg: #0b0b0d; --bg-img: none; --surface: #111114; --surface-2: #1c1c20; --surface-3: #27272d;
+  --line: #222228; --line-2: #34343c; --text: #f2f2f2; --text-2: #c2c2c8; --muted: #85858f;
+  --accent: #fcee0a; --accent-rgb: 252, 238, 10; --accent-text: #fcee0a; --accent-hover: #fff35a; --on-accent: #0b0b0d;
+  --accent-2: #ff2a6d; --grad: none; --ok: #00f0a0; --warn: #ff2a6d; --game-bg: #050506; --scroll: #34343c;
+  --switch-off: #34343c; --toast-bg: #111114f2; --overlay: rgba(0,0,0,.78); --panel-r: 0;
+  --font-num: Consolas, "Cascadia Mono", monospace;
+  --cut: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+html[data-theme="cyber"] #sidebar {
+  background: #fcee0a; color: #0b0b0d; border: 0;
+  --text: #0b0b0d; --text-2: #1b1b1b; --muted: #4a4610; --line: rgba(0,0,0,.18); --line-2: rgba(0,0,0,.35);
+  --surface-2: rgba(0,0,0,.08); --surface-3: rgba(0,0,0,.14); --switch-off: rgba(0,0,0,.3); --accent: #0b0b0d;
+}
+html[data-theme="cyber"] .brand-text b { font-size: 20px; font-weight: 900; letter-spacing: -.5px; text-transform: uppercase; }
+html[data-theme="cyber"] .logo { background: #0b0b0d; border-radius: 0; clip-path: var(--cut); }
+html[data-theme="cyber"] .logo path, html[data-theme="cyber"] .logo path.inner { fill: #fcee0a; }
+html[data-theme="cyber"] .game { background: transparent; border: 0; padding: 0; }
+html[data-theme="cyber"] .gh .name { text-transform: uppercase; font-weight: 800; }
+html[data-theme="cyber"] .pill { background: #0b0b0d; color: #fcee0a; border-radius: 0; }
+html[data-theme="cyber"] .acc { background: #0b0b0d; color: #f2f2f2; border-radius: 0; clip-path: var(--cut); margin-bottom: 5px; height: 38px; }
+html[data-theme="cyber"] .acc .mem, html[data-theme="cyber"] .acc .icon-btn { color: #c2c2c8; }
+html[data-theme="cyber"] .acc:hover { background: #222; color: #fff; }
+html[data-theme="cyber"] .acc.sel { background: #ff2a6d; color: #fff; }
+html[data-theme="cyber"] .acc.sel::before { display: none; }
+html[data-theme="cyber"] .add-game { border: 2px dashed #0b0b0d; border-radius: 0; color: #0b0b0d; font-weight: 700; }
+html[data-theme="cyber"] .settings { border-top: 0; position: relative; padding-top: 22px; }
+html[data-theme="cyber"] .settings::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: repeating-linear-gradient(-45deg, #0b0b0d 0 10px, #fcee0a 10px 20px); }
+html[data-theme="cyber"] .panel { border: 2px solid #fcee0a; clip-path: var(--cut); }
+html[data-theme="cyber"] .panel.sel { border-color: #ff2a6d; box-shadow: none; }
+html[data-theme="cyber"] .ph { background: #0b0b0d; text-transform: uppercase; font-family: var(--font-num); letter-spacing: .5px; }
+html[data-theme="cyber"] .btn { border-radius: 0; clip-path: var(--cut); text-transform: uppercase; font-weight: 700; letter-spacing: .5px; }
+html[data-theme="cyber"] .stat { border-radius: 0; border: 0; border-left: 3px solid #fcee0a; background: transparent; }
+html[data-theme="cyber"] .stat b { color: #fcee0a; }
+html[data-theme="cyber"] .seg { border-radius: 0; }
+html[data-theme="cyber"] .seg button { border-radius: 0; }
+html[data-theme="cyber"] .seg button.active { background: #fcee0a; color: #0b0b0d; }
+
+/* ---------- 8 · Pixel retrô (8-bit) ---------- */
+html[data-theme="pixel"] {
+  --bg: #5c94fc; --bg-img: none; --surface: #ffffff; --surface-2: #eef3ff; --surface-3: #dfe8ff;
+  --line: #000; --line-2: #000; --text: #000; --text-2: #1d1d1d; --muted: #5a5a5a;
+  --accent: #e40058; --accent-rgb: 228, 0, 88; --accent-text: #e40058; --accent-hover: #ff1a70; --on-accent: #fff;
+  --accent-2: #f8b800; --grad: none; --ok: #00a800; --warn: #f8b800; --bad: #e40058; --game-bg: #000;
+  --scroll: #000; --switch-off: #9a9a9a; --toast-bg: #fff; --overlay: rgba(0,0,40,.55); --track: #000; --panel-r: 0;
+  --font: "Courier New", Courier, monospace; --px: 0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000;
+}
+html[data-theme="pixel"] * { border-radius: 0 !important; }
+html[data-theme="pixel"] body { font-weight: 700; }
+html[data-theme="pixel"] #app { gap: 16px; padding: 14px; }
+html[data-theme="pixel"] #sidebar, html[data-theme="pixel"] #topbar, html[data-theme="pixel"] #details { border: 0; box-shadow: var(--px); }
+html[data-theme="pixel"] #grid { gap: 18px; padding: 18px 4px 4px; }
+html[data-theme="pixel"] .panel { border: 0; box-shadow: var(--px); }
+html[data-theme="pixel"] .panel.sel { box-shadow: 0 -4px 0 0 #e40058, 0 4px 0 0 #e40058, -4px 0 0 0 #e40058, 4px 0 0 0 #e40058; }
+html[data-theme="pixel"] .ph { border-bottom: 4px solid #000; }
+html[data-theme="pixel"] .btn, html[data-theme="pixel"] .stat, html[data-theme="pixel"] .seg { border: 0; box-shadow: var(--px); margin: 0 4px; }
+html[data-theme="pixel"] .btn.primary { background: #f8b800; color: #000; }
+html[data-theme="pixel"] .brand-text b { color: #e40058; text-shadow: 2px 2px 0 #000; letter-spacing: 1px; font-size: 16px; }
+html[data-theme="pixel"] .logo { background: #e40058; box-shadow: var(--px); }
+html[data-theme="pixel"] .game { border: 0; box-shadow: none; background: transparent; }
+html[data-theme="pixel"] .acc.sel::before { content: "▶"; background: none; color: #e40058; width: auto; left: -2px; top: 8px; }
+html[data-theme="pixel"] #modalForm { border: 0; box-shadow: var(--px); }
+
+/* ---------- 9 · Bento (uma conta em destaque) ---------- */
+html[data-theme="bento"] {
+  --bg: #0f1720; --bg-img: none; --surface: #16222d; --surface-2: #1b2a37; --surface-3: #22354a;
+  --line: #20303e; --line-2: #2b4054; --text: #e2ecf0; --text-2: #b0c2cd; --muted: #7e95a4;
+  --accent: #2dd4bf; --accent-rgb: 45, 212, 191; --accent-text: #5eead4; --accent-hover: #4fe0cd; --on-accent: #04201c;
+  --accent-2: #fbbf24; --grad: none; --game-bg: #0a1118; --scroll: #2b4054; --switch-off: #2b4054;
+  --toast-bg: #16222df2; --overlay: rgba(5,10,15,.72); --panel-r: 16px;
+}
+html[data-theme="bento"] #app { gap: 12px; padding: 12px; }
+html[data-theme="bento"] #sidebar, html[data-theme="bento"] #details, html[data-theme="bento"] #topbar { border: 1px solid var(--line); border-radius: 16px; }
+html[data-theme="bento"] #grid { gap: 12px; padding: 12px 0 0; }
+html[data-theme="bento"] .panel.big .ph::after { content: "FOCO"; order: 2; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--accent); color: var(--on-accent); }
+#grid.bento > .panel.big { grid-row: span 2; }
+
+/* ---------- temas claros: cores fixas que precisam escurecer ---------- */
+html.light .btn.danger { color: #dc2626; border-color: rgba(220,38,38,.35); }
+html.light .pill { color: #c2410c; background: rgba(249,115,22,.14); }
+html.light .upd-banner { color: #14532d; }
+html.light .upd-banner b { color: #14532d; }
+html.light .upd-banner .sub { color: #166534; }
+html.light .cl-tag.t-novo, html.light .cl-cur { color: #15803d; }
+html.light .cl-tag.t-correcao { color: #c2410c; }
+html.light .cl-tag.t-aviso, html.light .tbl .num.warn, html.light .st.bad { color: #dc2626; }
+html.light .ph .icon-btn.stop:hover { color: #dc2626; }
+html.light .seg button.active { box-shadow: 0 1px 3px #0002; }
+html.light .spinner { border-color: #0001; border-top-color: var(--accent); }
+html.light .toast { box-shadow: 0 10px 30px -10px #0004; }
+
+/* ---------- escolher tema ---------- */
+.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.th { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px !important; border: 2px solid var(--line-2); background: var(--surface-2); text-align: left; cursor: pointer; transition: border-color .15s; }
+.th:hover { border-color: var(--accent); }
+.th.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .25); }
+.th b { font-size: 12.5px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.th b em { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 5px; background: var(--accent); color: var(--on-accent); }
+.th small { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.mini { height: 78px; border-radius: 7px; overflow: hidden; display: grid; gap: 3px; padding: 4px; position: relative; }
+.mini i { display: block; border-radius: 3px; }
+.toggle#btnTheme { width: 100%; text-align: left; }
+html[data-theme="pixel"] input, html[data-theme="pixel"] textarea { background: #fff; border: 2px solid #000; }
+/* logo: o ícone do app em todos os temas */
+img.logo { background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; border-radius: 9px !important; object-fit: contain; image-rendering: auto; }
+#app.collapsed img.logo { width: 40px; height: 40px; }

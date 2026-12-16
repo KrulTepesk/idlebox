@@ -1,6 +1,6 @@
 [package]
 name = "idlebox"
-version = "0.5.1"
+version = "0.6.0"
 description = "Navegador só pra jogos idle, com várias contas lado a lado"
 authors = ["Krul"]
 edition = "2021"
@@ -12,6 +12,9 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2.13", features = ["unstable", "tray-icon", "image-png"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
 ureq = { version = "3", features = ["json"] }
 sha2 = "0.10"
@@ -21,6 +24,7 @@ sysinfo = "0.37"
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_Security_Cryptography"] }
 windows-core = "0.62"
 
 [features]

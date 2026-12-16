@@ -4,6 +4,7 @@
 //! Todas as contas dividem UM navegador WebView2 (um grupo só de processos),
 //! e cada conta tem o seu perfil (login/cookies separados).
 
+mod extras;
 mod update;
 
 use std::{
@@ -495,9 +496,11 @@ async fn detach(
     url: String,
     zoom: f64,
     block_ads: bool,
+    floating: Option<bool>,
 ) -> Result<(), String> {
     check_id(&id)?;
     let url = parse_url(&url)?;
+    let floating = floating.unwrap_or(false);
     if let Some(w) = app.get_webview(&acc_label(&id)) {
         let _ = w.close();
     }
@@ -505,8 +508,9 @@ async fn detach(
     let args = global_args(&app);
     let (app2, id2) = (app.clone(), id.clone());
     let win = WebviewWindowBuilder::new(&app, win_label(&id), WebviewUrl::External(url.clone()))
-        .title(format!("{name} — IdleBox"))
-        .inner_size(1100.0, 760.0)
+        .title(if floating { format!("{name} (fixa) — IdleBox") } else { format!("{name} — IdleBox") })
+        .inner_size(if floating { 520.0 } else { 1100.0 }, if floating { 360.0 } else { 760.0 })
+        .always_on_top(floating)
         .profile_identifier(profile_id(&id))
         .additional_browser_args(&args)
         .on_navigation(move |u| {
@@ -589,19 +593,44 @@ struct Probe {
     title: String,
     /// texto de queda encontrado na página
     hit: Option<String>,
+    /// gatilhos de alerta que apareceram na tela
+    triggers: Vec<String>,
+    /// dados do jogo lidos da tela (nome -> texto)
+    fields: HashMap<String, String>,
+    /// tem um campo de senha vazio na tela (tela de login)
+    login_form: bool,
 }
 
-/// "Cutuca" a página da conta: confere se o JS responde, se tem internet
-/// e se aparece algum texto de queda ("desconectado", página de erro etc.).
+#[derive(Deserialize, Serialize)]
+struct FieldSel {
+    name: String,
+    sel: String,
+}
+
+/// "Cutuca" a página da conta: confere se o JS responde, se tem internet, se aparece algum
+/// texto de queda ou gatilho de alerta, lê os dados do jogo e vê se está na tela de login.
 #[tauri::command]
-async fn probe(app: AppHandle, id: String, words: Vec<String>) -> Result<Probe, String> {
+async fn probe(
+    app: AppHandle,
+    id: String,
+    words: Vec<String>,
+    #[allow(unused_variables)] triggers: Option<Vec<String>>,
+    fields: Option<Vec<FieldSel>>,
+) -> Result<Probe, String> {
     let wv = app.get_webview(&acc_label(&id)).ok_or("conta não está aberta")?;
-    let words: Vec<String> = words.into_iter().map(|w| w.trim().to_lowercase()).filter(|w| !w.is_empty()).collect();
-    let words_json = serde_json::to_string(&words).unwrap();
+    let clean = |v: Vec<String>| -> Vec<String> { v.into_iter().map(|w| w.trim().to_lowercase()).filter(|w| !w.is_empty()).collect() };
+    let words_json = serde_json::to_string(&clean(words)).unwrap();
+    let trig_json = serde_json::to_string(&clean(triggers.unwrap_or_default())).unwrap();
+    let fields_json = serde_json::to_string(&fields.unwrap_or_default()).unwrap();
     let js = format!(
         "(function(){{try{{var t=((document.body&&document.body.innerText)||'').slice(0,30000).toLowerCase();\
 var k={words_json},h=null;for(var i=0;i<k.length;i++){{if(t.indexOf(k[i])>=0){{h=k[i];break;}}}}\
-return JSON.stringify({{u:location.href,t:document.title,o:navigator.onLine,h:h}});}}catch(e){{return JSON.stringify({{u:'',t:'',o:true,h:null}});}}}})()"
+var g={trig_json},th=[];for(var j=0;j<g.length;j++){{if(t.indexOf(g[j])>=0)th.push(g[j]);}}\
+var fs={fields_json},fv={{}};for(var m=0;m<fs.length;m++){{try{{var e=document.querySelector(fs[m].sel);\
+if(e)fv[fs[m].name]=((e.innerText||e.textContent||'')+'').trim().slice(0,100);}}catch(x){{}}}}\
+var lf=[].slice.call(document.querySelectorAll('input[type=password]')).some(function(e){{return e.offsetParent!==null&&!e.value}});\
+return JSON.stringify({{u:location.href,t:document.title,o:navigator.onLine,h:h,g:th,f:fv,l:lf}});}}\
+catch(e){{return JSON.stringify({{u:'',t:'',o:true,h:null,g:[],f:{{}},l:false}});}}}})()"
     );
     let (tx, rx) = std::sync::mpsc::channel::<String>();
     wv.eval_with_callback(js, move |res| {
@@ -621,6 +650,12 @@ return JSON.stringify({{u:location.href,t:document.title,o:navigator.onLine,h:h}
         url: v["u"].as_str().unwrap_or_default().to_string(),
         title: v["t"].as_str().unwrap_or_default().to_string(),
         hit: v["h"].as_str().map(str::to_string),
+        triggers: v["g"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default(),
+        fields: v["f"]
+            .as_object()
+            .map(|o| o.iter().filter_map(|(k, x)| x.as_str().map(|s| (k.clone(), s.to_string()))).collect())
+            .unwrap_or_default(),
+        login_form: v["l"].as_bool().unwrap_or(false),
     })
 }
 
@@ -636,8 +671,9 @@ struct AlertCfg {
 }
 
 /// Manda um alerta: notificação do Windows, webhook do Discord e/ou bot do Telegram.
+/// Com `shot_of`, tira um print da conta e manda junto (Discord/Telegram).
 #[tauri::command]
-fn alert(app: AppHandle, title: String, body: String, cfg: AlertCfg) -> Result<(), String> {
+async fn alert(app: AppHandle, title: String, body: String, cfg: AlertCfg, shot_of: Option<String>) -> Result<(), String> {
     if cfg.windows {
         let _ = app.notification().builder().title(&title).body(&body).show();
     }
@@ -651,19 +687,14 @@ fn alert(app: AppHandle, title: String, body: String, cfg: AlertCfg) -> Result<(
     if !tg_token.is_empty() && !tg_token.chars().all(|c| c.is_ascii_alphanumeric() || c == ':' || c == '_' || c == '-') {
         return Err("token do Telegram inválido".into());
     }
-    // rede fora da thread principal
-    std::thread::spawn(move || {
-        if !discord.is_empty() {
-            let _ = ureq::post(&discord).send_json(serde_json::json!({
-                "username": "IdleBox",
-                "content": format!("**{title}**\n{body}"),
-            }));
-        }
-        if !tg_token.is_empty() && !tg_chat.is_empty() {
-            let _ = ureq::post(&format!("https://api.telegram.org/bot{tg_token}/sendMessage"))
-                .send_json(serde_json::json!({ "chat_id": tg_chat, "text": format!("{title}\n{body}") }));
-        }
-    });
+    let remote = !discord.is_empty() || (!tg_token.is_empty() && !tg_chat.is_empty());
+    let png = match (&shot_of, remote) {
+        (Some(id), true) => extras::capture_png(&app, id).await,
+        _ => None,
+    };
+    if remote {
+        extras::send_remote(discord, tg_token, tg_chat, title, body, png);
+    }
     Ok(())
 }
 
@@ -706,6 +737,43 @@ async fn open_extra(
         .build()
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+/// Atalhos globais: Ctrl+Alt+1..9 mostra a conta, Ctrl+Alt+0 volta pra grade,
+/// Ctrl+Alt+H mostra/esconde o IdleBox.
+fn register_hotkeys(app: &AppHandle) {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+    let gs = app.global_shortcut();
+    for n in 0..=9i32 {
+        let combo = format!("ctrl+alt+{n}");
+        let _ = gs.on_shortcut(combo.as_str(), move |app, _sc, ev| {
+            if ev.state == ShortcutState::Pressed {
+                show_main(app);
+                let _ = app.emit("hotkey", n);
+            }
+        });
+    }
+    let _ = gs.on_shortcut("ctrl+alt+h", |app, _sc, ev| {
+        if ev.state == ShortcutState::Pressed {
+            let visible = app.get_window("main").and_then(|w| w.is_visible().ok()).unwrap_or(false);
+            if visible {
+                if let Some(w) = app.get_window("main") {
+                    let _ = w.hide();
+                }
+            } else {
+                show_main(app);
+            }
+        }
+    });
+}
+
+#[tauri::command]
+fn set_hotkeys(app: AppHandle, on: bool) {
+    use tauri_plugin_global_shortcut::GlobalShortcutExt;
+    let _ = app.global_shortcut().unregister_all();
+    if on {
+        register_hotkeys(&app);
+    }
 }
 
 fn show_main(app: &AppHandle) {
@@ -776,6 +844,9 @@ fn main() {
         // abrir o app de novo só traz a janela pra frente (duas cópias brigariam pelos mesmos perfis)
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--minimizado"]),
@@ -831,7 +902,10 @@ fn main() {
             load_config, save_config, open_account, close_account, layout, reload, set_zoom,
             set_muted, optimize, detach, close_detached, metrics, clear_profile, probe, alert,
             autostart_get, autostart_set, set_close_to_tray, open_extra,
-            update::check_update, update::install_update, update::app_version, update::open_releases, update::changelog
+            update::check_update, update::install_update, update::app_version, update::open_releases, update::changelog,
+            set_hotkeys, extras::vault_set, extras::vault_list, extras::vault_delete, extras::vault_fill,
+            extras::pick_element, extras::export_config, extras::import_config, extras::diagnostics,
+            extras::open_repo_url, extras::open_issue
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o IdleBox");
