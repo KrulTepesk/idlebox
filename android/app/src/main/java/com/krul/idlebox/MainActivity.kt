@@ -74,6 +74,7 @@ class MainActivity : Activity() {
         if (st.selected == null) st.selected = Store.accounts.firstOrNull()?.id
         renderAll()
         lastUpdateCheck = System.currentTimeMillis() - 3_600_000L + 15_000L // primeira checagem 15 s depois de abrir
+        handler.postDelayed({ maybeShowChangelog() }, 1500)
         handler.postDelayed(tick, 2000)
     }
 
@@ -553,6 +554,35 @@ class MainActivity : Activity() {
         summaryBox.addView(list)
     }
 
+    // ======================================================== novidades (changelog)
+
+    private fun showChangelog(since: String?) {
+        val list = Changelog.load(this)
+        val current = Updater.currentName(this)
+        val updated = since != null && list.any { it.versao == current }
+        val tv = text(Changelog.render(list, since, current), 14f, C.TEXT2).apply {
+            setLineSpacing(0f, 1.15f)
+            setPadding(dp(22), dp(8), dp(22), dp(16))
+            setTextIsSelectable(true)
+        }
+        dialog().setTitle(if (updated) "Atualizado para a v$current 🎉" else "Novidades")
+            .setView(ScrollView(this).apply { addView(tv) })
+            .setPositiveButton("Fechar", null)
+            .setOnDismissListener { st.lastSeenVersion = current; Store.save() }
+            .show()
+    }
+
+    /** Depois de uma atualização, mostra as novidades uma vez. */
+    private fun maybeShowChangelog() {
+        val current = Updater.currentName(this)
+        val last = st.lastSeenVersion
+        when {
+            last.isEmpty() && Store.accounts.isNotEmpty() -> showChangelog("0.4.2")
+            last.isEmpty() -> { st.lastSeenVersion = current; Store.save() }
+            Changelog.verNum(current) > Changelog.verNum(last) -> showChangelog(last)
+        }
+    }
+
     // ======================================================== atualização (GitHub)
 
     private fun checkUpdate(manual: Boolean) {
@@ -863,6 +893,7 @@ class MainActivity : Activity() {
             }
         }
         val updateRow = pillButton("Procurar atualização", R.drawable.ic_download) { checkUpdate(true) }
+        val newsRow = pillButton("Ver novidades de cada versão", R.drawable.ic_sparkles) { showChangelog(null) }
         val profileInfo = text(
             if (Profiles.supported) "✓ Login separado por conta ativo." else "⚠ Seu Android System WebView é antigo: as contas dividem o mesmo login. Atualize na Play Store.",
             12f, if (Profiles.supported) C.TEXT2 else Color.parseColor("#FCD34D"),
@@ -873,7 +904,7 @@ class MainActivity : Activity() {
                 section("Desempenho"), ecoRow, adsRow, muteRow, wakeRow, memBox, battery,
                 section("Vigia de queda"), watchRow, secBox, wordsBox,
                 section("Alertas"), notifRow, eachRow, discBox, tgtBox, tgcBox, test,
-                section("Versão ${Updater.currentName(this)}"), updateRow,
+                section("Versão ${Updater.currentName(this)}"), updateRow, newsRow,
                 profileInfo,
             ))
             .setNegativeButton("Cancelar", null)

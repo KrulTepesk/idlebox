@@ -19,11 +19,63 @@ struct Asset {
 }
 
 #[derive(Deserialize, Clone)]
+struct WindowsAssets {
+    url: String,
+    sha256: String,
+    /// instalador (pra quem instalou o app em vez de usar o .exe solto)
+    instalador: Option<Asset>,
+}
+
+#[derive(Deserialize, Clone)]
 struct Manifest {
     versao: String,
     #[serde(default)]
     novidades: String,
-    windows: Option<Asset>,
+    windows: Option<WindowsAssets>,
+}
+
+/// O app foi instalado pelo instalador? (o instalador deixa o uninstall.exe na pasta)
+fn is_installed() -> bool {
+    std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("uninstall.exe").exists())).unwrap_or(false)
+}
+
+fn download_checked(asset_url: &str, sha256: &str) -> Result<Vec<u8>, String> {
+    if !asset_url.starts_with(ALLOWED_PREFIX) {
+        return Err("endereço de download fora do repositório oficial".into());
+    }
+    let bytes = ureq::get(asset_url)
+        .header("User-Agent", "IdleBox")
+        .call()
+        .map_err(|e| format!("falha ao baixar ({e})"))?
+        .body_mut()
+        .with_config()
+        .limit(300 * 1024 * 1024)
+        .read_to_vec()
+        .map_err(|e| format!("falha ao baixar ({e})"))?;
+    let hash: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
+    if !hash.eq_ignore_ascii_case(sha256.trim()) {
+        return Err("o arquivo baixado não confere (SHA-256 diferente). Tente de novo mais tarde.".into());
+    }
+    Ok(bytes)
+}
+
+/// Espera o antivírus olhar o arquivo e confere se ele continua lá.
+fn still_there(path: &std::path::Path, len: usize) -> Result<(), String> {
+    std::thread::sleep(std::time::Duration::from_millis(2500));
+    match std::fs::metadata(path) {
+        Ok(m) if m.len() == len as u64 => Ok(()),
+        _ => {
+            let _ = std::fs::remove_file(path);
+            Err(ANTIVIRUS_MSG.into())
+        }
+    }
+}
+
+enum Plan {
+    /// .exe solto: troca o arquivo depois de fechar
+    Swap { exe: std::path::PathBuf, new_path: std::path::PathBuf },
+    /// instalado: roda o instalador novo sem perguntas (/P /UPDATE) e ele reabre o app (/R)
+    Installer(std::path::PathBuf),
 }
 
 #[derive(Serialize)]
@@ -64,67 +116,93 @@ pub async fn check_update() -> Result<UpdateInfo, String> {
     Ok(UpdateInfo { current: current_version().into(), latest: m.versao, available, notes: m.novidades })
 }
 
+/// Histórico de versões (o mesmo changelog/changelog.json do repositório, embutido no .exe).
+#[tauri::command]
+pub fn changelog() -> &'static str {
+    include_str!("../../../changelog/changelog.json")
+}
+
 #[tauri::command]
 pub fn app_version() -> String {
     current_version().into()
 }
 
-/// Baixa a versão nova, confere o SHA-256, fecha o app e um ajudante troca o .exe e reabre.
+/// Baixa a versão nova, confere o SHA-256, fecha o app e a versão nova entra no lugar.
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
-    let (exe, new_path) = tauri::async_runtime::spawn_blocking(download).await.map_err(|e| e.to_string())??;
-    swap_after_exit(&exe, &new_path)?;
+    let plan = tauri::async_runtime::spawn_blocking(download).await.map_err(|e| e.to_string())??;
+    match plan {
+        Plan::Swap { exe, new_path } => swap_after_exit(&exe, &new_path)?,
+        Plan::Installer(setup) => run_installer(&setup)?,
+    }
     app.exit(0);
     Ok(())
 }
 
-/// Baixa e confere a versão nova. Devolve (exe atual, exe novo baixado ao lado).
-fn download() -> Result<(std::path::PathBuf, std::path::PathBuf), String> {
+fn download() -> Result<Plan, String> {
     let m = fetch_manifest()?;
     if parse_ver(&m.versao) <= parse_ver(current_version()) {
         return Err("você já está na versão mais nova".into());
     }
-    let asset = m.windows.ok_or("essa versão não tem .exe pra Windows")?;
-    if !asset.url.starts_with(ALLOWED_PREFIX) {
-        return Err("endereço de download fora do repositório oficial".into());
-    }
-    let bytes = ureq::get(&asset.url)
-        .header("User-Agent", "IdleBox")
-        .call()
-        .map_err(|e| format!("falha ao baixar ({e})"))?
-        .body_mut()
-        .with_config()
-        .limit(300 * 1024 * 1024)
-        .read_to_vec()
-        .map_err(|e| format!("falha ao baixar ({e})"))?;
-    let hash: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
-    if !hash.eq_ignore_ascii_case(asset.sha256.trim()) {
-        return Err("o arquivo baixado não confere (SHA-256 diferente). Tente de novo mais tarde.".into());
+    let win = m.windows.ok_or("essa versão não tem nada pra Windows")?;
+
+    if is_installed() {
+        if let Some(inst) = &win.instalador {
+            let bytes = download_checked(&inst.url, &inst.sha256)?;
+            let setup = std::env::temp_dir().join(format!("IdleBox-Instalador-{}.exe", m.versao));
+            std::fs::write(&setup, &bytes).map_err(|e| format!("não consegui salvar o instalador ({e})"))?;
+            still_there(&setup, bytes.len())?;
+            return Ok(Plan::Installer(setup));
+        }
     }
 
+    let bytes = download_checked(&win.url, &win.sha256)?;
     let exe = std::env::current_exe().map_err(|e| format!("não achei o próprio .exe ({e})"))?;
     let dir = exe.parent().ok_or("pasta do app não encontrada")?.to_path_buf();
     let new_path = dir.join("IdleBox.novo.exe");
     std::fs::write(&new_path, &bytes).map_err(|e| format!("não consegui salvar a atualização em {} ({e})", dir.display()))?;
+    still_there(&new_path, bytes.len())?;
+    Ok(Plan::Swap { exe, new_path })
+}
 
-    // dá um tempo pro antivírus olhar o arquivo e confere se ele continua lá
-    std::thread::sleep(std::time::Duration::from_millis(2500));
-    match std::fs::metadata(&new_path) {
-        Ok(meta) if meta.len() == bytes.len() as u64 => Ok((exe, new_path)),
-        _ => {
-            let _ = std::fs::remove_file(&new_path);
-            Err(ANTIVIRUS_MSG.into())
-        }
-    }
+/// Roda o instalador sem perguntas. Passa pelo PowerShell (Start-Process) pra o Windows
+/// mostrar o pedido de administrador quando o app foi instalado pra todos os usuários.
+#[cfg(windows)]
+fn run_installer(setup: &std::path::Path) -> Result<(), String> {
+    let script = format!(
+        "Start-Sleep -Milliseconds 800; Start-Process -FilePath {} -ArgumentList '/P','/UPDATE','/R'",
+        ps_quote(setup)
+    );
+    run_powershell(&script).map_err(|e| format!("não consegui abrir o instalador ({e})"))
+}
+
+#[cfg(not(windows))]
+fn run_installer(_setup: &std::path::Path) -> Result<(), String> {
+    Err("instalador só existe no Windows".into())
+}
+
+#[cfg(windows)]
+fn ps_quote(p: &std::path::Path) -> String {
+    format!("'{}'", p.display().to_string().replace('\'', "''"))
+}
+
+/// Roda um comando do PowerShell escondido (-EncodedCommand aceita qualquer caractere no caminho).
+#[cfg(windows)]
+fn run_powershell(script: &str) -> std::io::Result<()> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let utf16: Vec<u8> = script.encode_utf16().flat_map(|c| c.to_le_bytes()).collect();
+    std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", &base64(&utf16)])
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map(|_| ())
 }
 
 /// Ajudante invisível (PowerShell): espera o IdleBox fechar, troca o .exe e abre de novo.
 /// Se a troca não der certo, abre a versão antiga (nada se perde).
 #[cfg(windows)]
 fn swap_after_exit(exe: &std::path::Path, new_path: &std::path::Path) -> Result<(), String> {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let q = |p: &std::path::Path| format!("'{}'", p.display().to_string().replace('\'', "''"));
     let script = format!(
         "$ErrorActionPreference='SilentlyContinue'; \
          try {{ Wait-Process -Id {pid} -Timeout 30 }} catch {{}}; \
@@ -134,17 +212,10 @@ fn swap_after_exit(exe: &std::path::Path, new_path: &std::path::Path) -> Result<
          }}; \
          Start-Process -FilePath {exe}",
         pid = std::process::id(),
-        new = q(new_path),
-        exe = q(exe),
+        new = ps_quote(new_path),
+        exe = ps_quote(exe),
     );
-    // -EncodedCommand (UTF-16 em base64) aceita qualquer caractere no caminho (acentos, espaços, &)
-    let utf16: Vec<u8> = script.encode_utf16().flat_map(|c| c.to_le_bytes()).collect();
-    std::process::Command::new("powershell.exe")
-        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", &base64(&utf16)])
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("não consegui iniciar o ajudante da atualização ({e})"))
+    run_powershell(&script).map_err(|e| format!("não consegui iniciar o ajudante da atualização ({e})"))
 }
 
 #[cfg(not(windows))]

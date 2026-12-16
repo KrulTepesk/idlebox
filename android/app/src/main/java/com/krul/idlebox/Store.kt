@@ -65,6 +65,7 @@ class Settings {
     var discord = ""
     var tgToken = ""
     var tgChat = ""
+    var lastSeenVersion = ""
 }
 
 fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -128,6 +129,7 @@ object Store {
                 settings.discord = s.optString("discord")
                 settings.tgToken = s.optString("tgToken")
                 settings.tgChat = s.optString("tgChat")
+                settings.lastSeenVersion = s.optString("lastSeenVersion")
             }
         } catch (_: Exception) {
             // arquivo corrompido: começa do zero
@@ -168,6 +170,7 @@ object Store {
             put("blockAds", s.blockAds); put("keepAwake", s.keepAwake); put("watch", s.watch); put("watchSec", s.watchSec)
             put("dropWords", s.dropWords); put("lowMemMb", s.lowMemMb); put("alertNotify", s.alertNotify)
             put("alertEachDrop", s.alertEachDrop); put("discord", s.discord); put("tgToken", s.tgToken); put("tgChat", s.tgChat)
+            put("lastSeenVersion", s.lastSeenVersion)
         })
         try {
             val tmp = File(file.parentFile, "config.json.tmp")

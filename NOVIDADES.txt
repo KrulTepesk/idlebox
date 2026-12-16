@@ -1,1 +1,0 @@
-Atualização automática mais confiável: o IdleBox fecha e um ajudante troca o arquivo e abre a versão nova. Se algo der errado, aparece o motivo e um botão pra baixar na mão. Inclui também a novidade da 0.4.1: todas as contas num navegador só (é preciso entrar de novo na conta de cada jogo uma vez).

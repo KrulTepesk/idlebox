@@ -845,9 +845,11 @@ async function tick() {
 }
 
 // ---------- modal ----------
-function ask({ title, fields = [], html = '', onMount, danger, okLabel = 'Salvar', text }) {
+function ask({ title, fields = [], html = '', onMount, danger, okLabel = 'Salvar', text, wide = false, noCancel = false }) {
   return new Promise((resolve) => {
     const m = $('#modal'), f = $('#modalForm'), box = $('#modalFields');
+    f.classList.toggle('wide', wide);
+    $('#modalCancel').hidden = noCancel;
     $('#modalTitle').textContent = title;
     box.innerHTML = (text ? `<div class="txt">${esc(text)}</div>` : '') + html
       + fields.map(fieldHtml).join('');
@@ -962,6 +964,62 @@ async function askUpdate() {
   }
 }
 
+// ---------- novidades (changelog) ----------
+const CL_TAG = { novo: 'Novo', melhoria: 'Melhoria', correcao: 'Correção', aviso: 'Atenção' };
+const verNum = (v) => String(v || '0').split('.').map((n) => parseInt(n, 10) || 0).reduce((a, n) => a * 1000 + n, 0);
+let changelogCache = null;
+async function loadChangelog() {
+  if (!changelogCache) {
+    try { changelogCache = JSON.parse(await invoke('changelog')); } catch { changelogCache = []; }
+  }
+  return changelogCache;
+}
+
+function changelogHtml(list, since, current) {
+  const fmtData = (d) => { try { return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR'); } catch { return d; } };
+  return `<div class="cl">${list.map((v) => {
+    const isNew = since && verNum(v.versao) > verNum(since);
+    return `<section class="cl-v ${isNew ? 'new' : ''}">
+      <div class="cl-h"><span class="cl-ver">v${esc(v.versao)}</span>
+        ${v.versao === current ? '<span class="cl-cur">sua versão</span>' : ''}
+        <b>${esc(v.titulo)}</b><time>${esc(fmtData(v.data))}</time></div>
+      <ul>${(v.itens || []).map((i) => `<li>
+        <span class="cl-tag t-${esc(i.tipo)}">${CL_TAG[i.tipo] || esc(i.tipo)}</span>
+        ${i.onde && i.onde !== 'ambos' ? `<span class="cl-onde">${i.onde === 'pc' ? 'PC' : 'Android'}</span>` : ''}
+        <span class="cl-txt">${esc(i.texto)}</span></li>`).join('')}</ul></section>`;
+  }).join('')}</div>`;
+}
+
+async function openChangelog(since = null) {
+  const [list, current] = await Promise.all([loadChangelog(), invoke('app_version').catch(() => '')]);
+  const updatedTo = since ? list.find((v) => v.versao === current) : null;
+  await ask({
+    title: updatedTo ? `Atualizado para a v${current} 🎉` : 'Novidades',
+    text: updatedTo ? 'Veja o que mudou (em destaque o que é novo pra você):' : '',
+    html: changelogHtml(list, since, current),
+    okLabel: 'Fechar',
+    wide: true,
+    noCancel: true,
+  });
+  cfg.settings.lastSeenVersion = current;
+  save();
+  $('#btnNews').classList.remove('dot-new');
+}
+
+/** Depois de uma atualização, mostra as novidades uma vez. */
+async function maybeShowChangelog() {
+  const current = await invoke('app_version').catch(() => '');
+  const last = cfg.settings.lastSeenVersion;
+  if (!current) return;
+  if (!last) {
+    // primeira vez: quem já usava o app (tem contas) vê as novidades; instalação nova não
+    if (cfg.accounts.length) return openChangelog('0.4.2');
+    cfg.settings.lastSeenVersion = current;
+    return save();
+  }
+  if (verNum(current) > verNum(last)) openChangelog(last);
+}
+
 async function openSettings() {
   const st = cfg.settings, al = st.alerts;
   const autostart = await invoke('autostart_get').catch(() => false);
@@ -977,6 +1035,7 @@ async function openSettings() {
         b.disabled = false;
         if (info?.available) { $('#modalCancel').click(); askUpdate(); }
       };
+      f.querySelector('[data-action=news]').onclick = () => { $('#modalCancel').click(); setTimeout(() => openChangelog(), 50); };
       f.querySelector('[data-action=test]').onclick = () => {
         const tmp = {
           windows: f.elements.alertWin.checked, discord: f.elements.discord.value.trim(),
@@ -1003,6 +1062,7 @@ async function openSettings() {
       { key: 'test', type: 'action', label: 'Enviar alerta de teste', icon: 'bell' },
       { type: 'section', label: `Versão ${version}` },
       { key: 'update', type: 'action', label: 'Procurar atualização', icon: 'download' },
+      { key: 'news', type: 'action', label: 'Ver novidades de cada versão', icon: 'sparkles' },
     ],
   });
   if (!res) return;
@@ -1019,6 +1079,8 @@ async function openSettings() {
 
 $('#btnSettings').innerHTML = ic('settings') + '<span class="t-txt">Configurações</span>';
 $('#btnSettings').onclick = openSettings;
+$('#btnNews').innerHTML = ic('sparkles') + '<span class="t-txt">Novidades</span>';
+$('#btnNews').onclick = () => openChangelog();
 $('#btnUpdate').onclick = askUpdate;
 listen('tray-mute', () => { $('#setMute').checked = !$('#setMute').checked; $('#setMute').dispatchEvent(new Event('change')); });
 
@@ -1070,6 +1132,7 @@ document.addEventListener('keydown', (e) => {
   selectedId = auto[0]?.id || cfg.accounts[0]?.id || null;
   renderAll();
   setTimeout(tick, 2000);
+  setTimeout(maybeShowChangelog, 1500);
   // procura atualização 15 s depois de abrir e depois a cada 1 hora
   setTimeout(() => checkUpdate(), 15000);
   setInterval(() => checkUpdate(), 3600000);

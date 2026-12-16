@@ -1,0 +1,186 @@
+[
+  {
+    "versao": "0.5.0",
+    "data": "2026-12-15",
+    "titulo": "Instalador e novidades dentro do app",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Instalador para Windows: escolha a pasta, instale só pra você ou pra todos os usuários, com atalhos no menu Iniciar e na área de trabalho e desinstalador nas Configurações do Windows. A versão sem instalação continua disponível."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Quem instalou pelo instalador recebe as atualizações pelo instalador novo, sozinho e sem perguntas (pede permissão de administrador só se o app foi instalado pra todos os usuários)."
+      },
+      {
+        "tipo": "novo",
+        "onde": "ambos",
+        "texto": "Tela de Novidades com tudo que mudou em cada versão. Abre sozinha depois de atualizar e fica em Novidades (PC) ou Configurações > Novidades (Android)."
+      }
+    ]
+  },
+  {
+    "versao": "0.4.2",
+    "data": "2026-12-15",
+    "titulo": "Atualização automática mais confiável",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "A atualização falhava com \"não consegui trocar o app\". Agora o IdleBox fecha e um ajudante troca o arquivo e abre a versão nova. Se algo der errado, ele reabre a versão antiga."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Se a atualização não terminar, aparece o motivo e um botão pra baixar a versão nova na mão."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Avisa quando o antivírus apaga o arquivo baixado."
+      }
+    ]
+  },
+  {
+    "versao": "0.4.1",
+    "data": "2026-12-15",
+    "titulo": "Um navegador só pra todas as contas",
+    "itens": [
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Todas as contas dividem um único navegador: no Gerenciador de Tarefas aparece um grupo só, e o app gasta menos memória. Cada conta continua com o login separado."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "A memória e o CPU de cada conta agora são informados pelo próprio navegador: medição mais leve e mais certa."
+      },
+      {
+        "tipo": "aviso",
+        "onde": "pc",
+        "texto": "Depois de atualizar da 0.4.0, é preciso entrar de novo na conta de cada jogo (uma vez só)."
+      }
+    ]
+  },
+  {
+    "versao": "0.4.0",
+    "data": "2026-12-15",
+    "titulo": "IdleBox: primeira versão pública",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "ambos",
+        "texto": "O app agora se chama IdleBox e está no GitHub, pra Windows e Android."
+      },
+      {
+        "tipo": "novo",
+        "onde": "ambos",
+        "texto": "Atualização automática: procura versão nova a cada 1 hora (ou em Configurações > Procurar atualização) e instala com um clique."
+      },
+      {
+        "tipo": "novo",
+        "onde": "android",
+        "texto": "Versão pra Android: contas em abas ou em grade, login separado, continua rodando com a tela desligada e versão de computador dos jogos."
+      }
+    ]
+  },
+  {
+    "versao": "0.3.0",
+    "data": "2026-12-15",
+    "titulo": "Vigia de queda, alertas e resumo do dia",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "ambos",
+        "texto": "Vigia de queda: percebe conta travada ou caída e recupera sozinho (recarrega e, se precisar, reabre). Sem internet, ele só espera."
+      },
+      {
+        "tipo": "novo",
+        "onde": "ambos",
+        "texto": "Alertas no Windows/celular, no Discord e no Telegram. Por padrão só avisa quando a conta não volta sozinha."
+      },
+      {
+        "tipo": "novo",
+        "onde": "ambos",
+        "texto": "Resumo do dia: tempo farmando, memória, otimizações e quedas de cada conta."
+      },
+      {
+        "tipo": "novo",
+        "onde": "ambos",
+        "texto": "Atalhos por jogo (wiki, mercado, live) que abrem com o login da conta."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Bandeja do Windows (fechar no X não desliga as contas) e iniciar com o Windows."
+      },
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "Abrir o app duas vezes agora só traz a janela pra frente, em vez de abrir uma segunda cópia."
+      },
+      {
+        "tipo": "correcao",
+        "onde": "ambos",
+        "texto": "Frases como \"desconectado\" no chat do jogo não derrubam mais a conta, e o PC hibernando não conta como tempo farmando."
+      }
+    ]
+  },
+  {
+    "versao": "0.2.0",
+    "data": "2026-12-15",
+    "titulo": "Visual novo e mais leve",
+    "itens": [
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Visual novo, com ícones, barra lateral recolhível e aviso colorido quando a memória de uma conta sobe."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Modo econômico: contas fora da tela param de desenhar e usam menos memória. O jogo continua rodando."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Reiniciar cada conta a cada X horas e tempo ligada no dia."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Medição de memória e posição dos jogos bem mais leves."
+      }
+    ]
+  },
+  {
+    "versao": "0.1.0",
+    "data": "2026-12-15",
+    "titulo": "Primeira versão",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Várias contas do mesmo jogo lado a lado, cada uma com o login separado."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Grade automática ou de 1 a 4 colunas, e modo foco numa conta só."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Memória e CPU por conta, e Otimizar (reabre a conta e libera a memória), na hora ou sozinho ao passar de um limite."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Destacar conta em janela separada, som, zoom e bloqueio de anúncios."
+      }
+    ]
+  }
+]

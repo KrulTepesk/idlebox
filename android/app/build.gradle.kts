@@ -47,6 +47,8 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     lint { abortOnError = false }
+    // o changelog/changelog.json do repositório vai junto no APK (tela de Novidades)
+    sourceSets { getByName("main") { assets.srcDirs("../../changelog") } }
 }
 
 dependencies {

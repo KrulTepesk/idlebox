@@ -4,11 +4,12 @@
 #   - aba Actions > "Publicar versão" > Run workflow > digite a versão (ex.: 0.4.1); ou
 #   - crie e envie uma tag "vX.Y.Z" (ex.: v0.4.1).
 # O GitHub:
-#   1. compila o .exe do Windows e o .apk do Android com essa versão;
+#   1. compila o .exe do Windows, o instalador do Windows e o .apk do Android com essa versão;
 #   2. cria a Release com os dois arquivos;
 #   3. atualiza o versao.json, que os apps leem a cada 1 hora pra saber que tem versão nova.
 #
-# As novidades vêm do arquivo NOVIDADES.txt (edite antes de criar a tag).
+# As novidades vêm do changelog/changelog.json (adicione a versão nova lá antes de publicar).
+# A mesma lista aparece dentro do app, na tela de Novidades.
 
 name: Publicar versão
 
@@ -29,7 +30,22 @@ env:
   TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.versao) || github.ref_name }}
 
 jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: A versão está no changelog?
+        run: |
+          python3 - "${TAG#v}" <<'PY'
+          import json, sys
+          v = sys.argv[1]
+          if not any(e.get("versao") == v for e in json.load(open("changelog/changelog.json", encoding="utf-8"))):
+              print(f"::error::Adicione a versão {v} no changelog/changelog.json antes de publicar.")
+              sys.exit(1)
+          PY
+
   windows:
+    needs: changelog
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,17 +59,27 @@ jobs:
           $v = "$env:TAG".TrimStart("v")
           (Get-Content desktop/src-tauri/Cargo.toml) -replace '^version = ".*"', "version = `"$v`"" | Set-Content desktop/src-tauri/Cargo.toml
           (Get-Content desktop/src-tauri/tauri.conf.json) -replace '"version": ".*"', "`"version`": `"$v`"" | Set-Content desktop/src-tauri/tauri.conf.json
-      - name: Compilar
-        working-directory: desktop/src-tauri
-        run: cargo build --release --features custom-protocol
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compilar (.exe + instalador)
+        working-directory: desktop
+        run: npx --yes @tauri-apps/cli@2 build --bundles nsis
       - name: Renomear
-        run: copy desktop\src-tauri\target\release\idlebox.exe IdleBox.exe
+        shell: pwsh
+        run: |
+          Copy-Item desktop/src-tauri/target/release/idlebox.exe IdleBox.exe
+          $setup = Get-ChildItem desktop/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Copy-Item $setup.FullName IdleBox-Instalador.exe
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: IdleBox.exe
+          path: |
+            IdleBox.exe
+            IdleBox-Instalador.exe
 
   android:
+    needs: changelog
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,14 +122,32 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Notas da versão (do changelog)
+        run: |
+          python3 - "${TAG#v}" <<'PY'
+          import json, sys
+          v = sys.argv[1]
+          e = next(x for x in json.load(open("changelog/changelog.json", encoding="utf-8")) if x["versao"] == v)
+          tag = {"novo": "Novo", "melhoria": "Melhoria", "correcao": "Correção", "aviso": "⚠️ Atenção"}
+          onde = {"pc": " (PC)", "android": " (Android)"}
+          linhas = [f"## {e['titulo']}", ""]
+          linhas += [f"- **{tag.get(i['tipo'], i['tipo'])}**{onde.get(i.get('onde'), '')}: {i['texto']}" for i in e["itens"]]
+          linhas += ["", "### Downloads",
+                     "- **IdleBox-Instalador.exe**: instala no PC (escolha a pasta, atalhos no menu Iniciar)",
+                     "- **IdleBox.exe**: versão sem instalação (é só abrir)",
+                     "- **IdleBox.apk**: Android"]
+          open("notas.md", "w", encoding="utf-8").write("\n".join(linhas) + "\n")
+          PY
+          cat notas.md
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
           target_commitish: ${{ github.sha }}
           name: IdleBox ${{ env.TAG }}
-          body_path: NOVIDADES.txt
+          body_path: notas.md
           files: |
+            out/IdleBox-Instalador.exe
             out/IdleBox.exe
             out/IdleBox.apk
       - name: Atualizar versao.json
@@ -116,11 +160,15 @@ jobs:
           import hashlib, json, sys
           v, code, base = sys.argv[1], int(sys.argv[2]), sys.argv[3]
           sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
-          notas = open("NOVIDADES.txt", encoding="utf-8").read().strip()
+          e = next(x for x in json.load(open("changelog/changelog.json", encoding="utf-8")) if x["versao"] == v)
+          notas = e["titulo"] + ": " + " ".join(i["texto"] for i in e["itens"])
           json.dump({
               "versao": v,
               "novidades": notas,
-              "windows": {"url": f"{base}/IdleBox.exe", "sha256": sha("out/IdleBox.exe")},
+              "windows": {
+                  "url": f"{base}/IdleBox.exe", "sha256": sha("out/IdleBox.exe"),
+                  "instalador": {"url": f"{base}/IdleBox-Instalador.exe", "sha256": sha("out/IdleBox-Instalador.exe")},
+              },
               "android": {"url": f"{base}/IdleBox.apk", "sha256": sha("out/IdleBox.apk"), "versionCode": code},
           }, open("versao.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
           PY
