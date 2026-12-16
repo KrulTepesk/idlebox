@@ -170,7 +170,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         post { applyNarrow(w) }
     }
 
-    private fun applyNarrow(w: Int) {
+    fun applyNarrow(w: Int) {
         val narrow = w in 1 until dp(250)
         val tiny = w in 1 until dp(235)
         muteBtn.visibility = if (narrow) GONE else VISIBLE
