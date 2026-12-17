@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.2",
-  "novidades": "Correção: barra mínima travava as contas: Ligar a barra mínima travava a parte do app que posiciona as contas: elas ficavam paradas por cima do Resumo e das janelas do IdleBox. A barra agora abre sem travar nada. Com o modo econômico desligado, as contas às vezes continuavam aparecendo por cima do Resumo e das janelas do IdleBox. Agora elas são escondidas de verdade quando não estão na grade (o jogo continua rodando por trás). A posição das contas é enviada mesmo quando o Windows pausa o desenho da interface. No Android nada mudou nesta versão.",
+  "versao": "0.7.3",
+  "novidades": "Sair sempre fecha o app: \"Sair\" na bandeja agora sempre fecha o IdleBox e todos os processos das contas, mesmo se alguma coisa tiver travado. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.2/IdleBox.exe",
-    "sha256": "d042caea41a2503050c90f618eea64a0ac41a913e2d354ae43bdd21d80ea46bc",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.3/IdleBox.exe",
+    "sha256": "d0c4dd5bf0b74e2ed1fbe470e48ffab8a07524312c30c142e867e89f30b99cdb",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.2/IdleBox-Instalador.exe",
-      "sha256": "6d1bc45b55da0d71ebbbc731b8625f402b66a4da9a326eee972cf8dee91cc529"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.3/IdleBox-Instalador.exe",
+      "sha256": "fc8cdb0299db80a1df8cf28c10ae052ffe34e15ec8c2033e0ddd17472420fda2"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.2/IdleBox.apk",
-    "sha256": "4ad8815f71ed22288b30953dcaa2db26a0c17adbf5e5191bce5eba61523495a2",
-    "versionCode": 702
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.3/IdleBox.apk",
+    "sha256": "c14ce500e4dbbc5e6bc72f6d66a3eb59bd2d66de06b265f565f26a5b1a263fcc",
+    "versionCode": 703
   }
 }
