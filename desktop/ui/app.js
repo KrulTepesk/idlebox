@@ -388,7 +388,14 @@ function layoutGrid() {
   $('.summary', grid)?.remove();
   if (focusId && !R(focusId).running) focusId = null;
   const resumo = view === 'resumo';
-  panels.forEach((p) => p.classList.toggle('hidden', resumo || (!!focusId && p.dataset.id !== focusId) || (!focusId && !inFilter(p.dataset.id))));
+  // Lista + palco: só a conta escolhida fica na tela (a lista mostra o resto)
+  let stage = null;
+  if (curTheme().id === 'palco' && !focusId && !resumo) {
+    const cand = panels.filter((p) => inFilter(p.dataset.id));
+    stage = (cand.find((p) => p.dataset.id === selectedId) || cand[0])?.dataset.id || null;
+  }
+  panels.forEach((p) => p.classList.toggle('hidden', resumo || (!!focusId && p.dataset.id !== focusId)
+    || (!focusId && !inFilter(p.dataset.id)) || (!!stage && p.dataset.id !== stage)));
   $$('#layoutSeg button').forEach((b) => b.classList.toggle('active', resumo ? b.dataset.layout === 'resumo' : b.dataset.layout === String(cfg.settings.layout)));
   if (resumo) {
     grid.style.gridTemplateColumns = '1fr';
@@ -524,7 +531,7 @@ function select(id) {
   renderSidebar();
   renderDetails();
   Object.keys(rt).forEach(updatePanelHead);
-  if (curTheme().id === 'bento' && !focusId) layoutGrid();
+  if (['bento', 'palco'].includes(curTheme().id) && !focusId) layoutGrid();
 }
 
 function renderSidebar() {
@@ -553,7 +560,7 @@ function renderSidebar() {
       const grp = a.groupId && groupOf(a.groupId);
       if (grp) { row.style.setProperty('--gc', grp.color); row.classList.add('grouped'); }
       dragRow(row, a);
-      row.innerHTML = `<span class="dot ${r.state ? 'busy' : ''}"></span><span class="ini">${esc(initials(a.name))}</span><span class="name">${esc(a.name)}</span>
+      row.innerHTML = `<span class="dot ${r.state ? 'busy' : ''}"></span><span class="ini">${esc(initials(a.name))}</span><span class="name">${esc(a.name)}<span class="pal-data" data-pal="${a.id}"></span></span>
         <span class="mem" data-mem="${a.id}">${r.running && r.mem ? fmtMB(r.mem) : ''}</span>
         <button class="icon-btn" title="${r.running ? 'Desligar' : 'Ligar'}">${ic(r.running ? 'power' : 'play')}</button>`;
       row.onclick = (e) => {
@@ -878,6 +885,8 @@ function updateLive() {
     if (r.panel && !r.state) updatePanelHead(id);
     const s = document.querySelector(`[data-mem="${id}"]`);
     if (s) s.textContent = r.running && r.mem ? fmtMB(r.mem) : '';
+    const pd = document.querySelector(`[data-pal="${id}"]`);
+    if (pd && acc(id)) pd.textContent = trText(!r.running ? 'desligada' : dataLineOf(acc(id)) || (r.state ? r.state + '…' : 'rodando'));
   }
   $('#stAcc').textContent = Object.values(rt).filter((r) => r.running).length;
   $('#stMem').textContent = totals.mem ? fmtMB(totals.mem) : '—';
@@ -1040,6 +1049,21 @@ const THEMES = [
   { id: 'cyber', name: 'Cyberpunk', desc: 'Amarelo e preto, cantos cortados', side: 'full', sw: ['#0b0b0d', '#fcee0a', '#fcee0a', '#ff2a6d'] },
   { id: 'pixel', name: 'Pixel retrô', desc: 'Cara de 8-bit, bordas pixeladas', side: 'full', light: true, sw: ['#5c94fc', '#ffffff', '#e40058', '#f8b800'] },
   { id: 'bento', name: 'Bento', desc: 'A conta escolhida fica grande', side: 'full', sw: ['#0f1720', '#16222d', '#2dd4bf', '#22354a'] },
+  { id: 'win98', name: 'Windows 98', desc: 'Janelinhas cinza com relevo', side: 'full', light: true, sw: ['#008080', '#c0c0c0', '#000080', '#b5b5b5'] },
+  { id: 'gameboy', name: 'Game Boy', desc: 'Quatro tons de verde, pixelado', side: 'full', light: true, sw: ['#8bac0f', '#9bbc0f', '#0f380f', '#306230'] },
+  { id: 'crt', name: 'Arcade CRT', desc: 'Âmbar com linhas de tela antiga', side: 'full', sw: ['#0a0603', '#100904', '#ff7a00', '#3a220c'] },
+  { id: 'grimorio', name: 'Grimório', desc: 'Pergaminho claro e vermelho-vinho', side: 'full', light: true, sw: ['#e7d8b4', '#f4ead0', '#7a1f1f', '#c7ae7e'] },
+  { id: 'steampunk', name: 'Steampunk', desc: 'Latão e cobre, com rebites', side: 'full', sw: ['#1a120b', '#231810', '#c8893b', '#5a3d22'] },
+  { id: 'floresta', name: 'Floresta', desc: 'Verde-musgo e madeira', side: 'full', sw: ['#111811', '#172117', '#8cbf6a', '#263726'] },
+  { id: 'gelo', name: 'Gelo', desc: 'Azul clarinho com vidro fosco', side: 'full', light: true, sw: ['#e6eff6', '#ffffff', '#2b8fd6', '#d6e5f0'] },
+  { id: 'abismo', name: 'Profundezas', desc: 'Azul-escuro com brilho verde-água', side: 'full', sw: ['#020c13', '#041722', '#3ff2c8', '#0a2c3a'] },
+  { id: 'sakura', name: 'Sakura', desc: 'Rosa clarinho e branco', side: 'full', light: true, sw: ['#fdf1f4', '#ffffff', '#e0628c', '#fbe3ea'] },
+  { id: 'oled', name: 'OLED', desc: 'Preto puro, ótimo à noite', side: 'full', sw: ['#000000', '#000000', '#ffffff', '#151515'] },
+  { id: 'contraste', name: 'Alto contraste', desc: 'Preto, branco e amarelo, letra maior', side: 'full', sw: ['#000000', '#000000', '#ffe500', '#ffffff'] },
+  { id: 'cafe', name: 'Café', desc: 'Marrom quente, cansa menos a vista', side: 'full', sw: ['#1c1510', '#241b14', '#d4a373', '#382a1f'] },
+  { id: 'suico', name: 'Suíço minimalista', desc: 'Preto, branco e um vermelho', side: 'full', light: true, sw: ['#ffffff', '#ffffff', '#e30613', '#000000'] },
+  { id: 'palco', name: 'Lista + palco', desc: 'Lista com ganhos e uma conta grande', side: 'full', sw: ['#0d1117', '#121821', '#f0a04b', '#212b38'] },
+  { id: 'mosaico', name: 'Mosaico compacto', desc: 'Quadros colados, mais espaço pro jogo', side: 'full', sw: ['#0b0c0f', '#000000', '#7dd3fc', '#20242c'] },
 ];
 const themeOf = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 const curTheme = () => themeOf(cfg?.settings.theme);
@@ -1067,6 +1091,10 @@ function miniPreview(t) {
   if (t.id === 'bento') {
     return `<div class="mini" style="background:${bg};grid-template-columns:12px 2fr 1fr 1fr;grid-template-rows:1fr 1fr">
       <i style="grid-row:1/-1;background:${side}"></i><i style="grid-row:1/-1;background:${acc};opacity:.9"></i>${tile(1)}${tile(2)}${tile(3)}${tile(1)}</div>`;
+  }
+  if (t.id === 'palco') {
+    return `<div class="mini" style="background:${bg};grid-template-columns:30px 1fr;grid-template-rows:1fr">
+      <i style="background:${side}"></i><i style="background:${acc};opacity:.9"></i></div>`;
   }
   const w = t.side === 'rail' ? 10 : 22;
   return `<div class="mini" style="background:${bg};grid-template-columns:${w}px 1fr 1fr;grid-template-rows:1fr 1fr">

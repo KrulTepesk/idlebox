@@ -1,5 +1,32 @@
 [
   {
+    "versao": "0.7.4",
+    "data": "2026-12-16",
+    "titulo": "15 visuais novos",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "15 visuais novos em Visual: Windows 98, Game Boy, Arcade CRT, Grimório, Steampunk, Floresta, Gelo, Profundezas, Sakura, OLED, Alto contraste, Café e Suíço minimalista."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Dois visuais com layout próprio: Lista + palco (a lista mostra o ganho por hora de cada conta e só a conta escolhida fica na tela) e Mosaico compacto (quadros colados com cabeçalho fininho, mais espaço pro jogo)."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "A tela de escolher visual agora mostra 4 por linha."
+      },
+      {
+        "tipo": "aviso",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão; os visuais novos chegam depois."
+      }
+    ]
+  },
+  {
     "versao": "0.7.3",
     "data": "2026-12-16",
     "titulo": "Sair sempre fecha o app",

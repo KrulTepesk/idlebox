@@ -1,0 +1,226 @@
+/* =====================================================================
+   Temas novos (prévia). Mesma ideia do themes.css: trocam as variáveis
+   e um pouco do formato.
+   ===================================================================== */
+
+/* ---------- Windows 98 ---------- */
+html[data-theme="win98"] {
+  --bg: #008080; --bg-img: none; --surface: #c0c0c0; --surface-2: #d4d0c8; --surface-3: #b5b5b5;
+  --line: #808080; --line-2: #808080; --text: #000; --text-2: #222; --muted: #555;
+  --accent: #000080; --accent-rgb: 0, 0, 128; --accent-text: #000080; --accent-hover: #1084d0; --on-accent: #fff;
+  --ok: #008000; --warn: #b8860b; --bad: #c00000; --game-bg: #000; --scroll: #c0c0c0; --switch-off: #808080;
+  --toast-bg: #c0c0c0; --overlay: rgba(0,0,0,.25); --track: #fff; --panel-r: 0;
+  --font: Tahoma, "MS Sans Serif", Verdana, sans-serif;
+  --bevel: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+  --sunk: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+html[data-theme="win98"] * { border-radius: 0 !important; }
+html[data-theme="win98"] #sidebar, html[data-theme="win98"] #topbar, html[data-theme="win98"] #details { box-shadow: var(--bevel); border: 0; }
+html[data-theme="win98"] #app { gap: 4px; padding: 4px; }
+html[data-theme="win98"] .panel { border: 0; box-shadow: var(--bevel); padding: 3px; background: var(--surface); }
+html[data-theme="win98"] .ph { background: linear-gradient(90deg, #000080, #1084d0); color: #fff; height: 22px; }
+html[data-theme="win98"] .ph .pname, html[data-theme="win98"] .ph .icon-btn { color: #fff; }
+html[data-theme="win98"] .panel:not(.sel) .ph { background: linear-gradient(90deg, #808080, #b5b5b5); }
+html[data-theme="win98"] .btn, html[data-theme="win98"] .stat, html[data-theme="win98"] .seg, html[data-theme="win98"] .toggle, html[data-theme="win98"] .tmr { box-shadow: var(--bevel); border: 0; background: var(--surface); }
+html[data-theme="win98"] input, html[data-theme="win98"] select, html[data-theme="win98"] textarea { box-shadow: var(--sunk); border: 0; background: #fff; color: #000; }
+html[data-theme="win98"] .acc.sel { background: #000080; color: #fff; }
+html[data-theme="win98"] .acc.sel .mem { color: #fff; }
+html[data-theme="win98"] .seg button.active { box-shadow: var(--sunk); background: #d4d0c8; }
+
+/* ---------- Game Boy ---------- */
+html[data-theme="gameboy"] {
+  --bg: #8bac0f; --bg-img: none; --surface: #9bbc0f; --surface-2: #8bac0f; --surface-3: #7a9a0c;
+  --line: #306230; --line-2: #0f380f; --text: #0f380f; --text-2: #0f380f; --muted: #306230;
+  --accent: #0f380f; --accent-rgb: 15, 56, 15; --accent-text: #0f380f; --accent-hover: #306230; --on-accent: #9bbc0f;
+  --ok: #0f380f; --warn: #306230; --bad: #0f380f; --game-bg: #0f380f; --scroll: #306230; --switch-off: #8bac0f;
+  --toast-bg: #9bbc0f; --overlay: rgba(15,56,15,.45); --track: #8bac0f; --panel-r: 0;
+  --font: "Courier New", Courier, monospace;
+}
+html[data-theme="gameboy"] * { border-radius: 0 !important; }
+html[data-theme="gameboy"] body { font-weight: 700; }
+html[data-theme="gameboy"] #app { gap: 10px; padding: 10px; }
+html[data-theme="gameboy"] #sidebar, html[data-theme="gameboy"] #topbar, html[data-theme="gameboy"] #details, html[data-theme="gameboy"] .panel { border: 3px solid #0f380f; }
+html[data-theme="gameboy"] .ph { background: #0f380f; color: #9bbc0f; }
+html[data-theme="gameboy"] .ph .pname, html[data-theme="gameboy"] .ph .icon-btn { color: #9bbc0f; }
+html[data-theme="gameboy"] .acc.sel { background: #0f380f; color: #9bbc0f; }
+html[data-theme="gameboy"] .acc.sel .mem { color: #9bbc0f; }
+
+/* ---------- Arcade CRT ---------- */
+html[data-theme="crt"] {
+  --bg: #0a0603; --bg-img: none; --surface: #100904; --surface-2: #1a0f06; --surface-3: #26160a;
+  --line: #3a220c; --line-2: #5a3510; --text: #ffb000; --text-2: #e09a10; --muted: #9a6a1a;
+  --accent: #ff7a00; --accent-rgb: 255, 122, 0; --accent-text: #ffb000; --accent-hover: #ff9a30; --on-accent: #120800;
+  --ok: #ffb000; --warn: #ff7a00; --bad: #ff3b1f; --game-bg: #000; --scroll: #5a3510; --switch-off: #3a220c;
+  --toast-bg: #100904f2; --overlay: rgba(0,0,0,.7); --track: #26160a; --panel-r: 4px;
+  --font: "Courier New", Consolas, monospace;
+}
+html[data-theme="crt"] body { text-shadow: 0 0 6px rgba(255,150,0,.45); }
+html[data-theme="crt"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px); }
+html[data-theme="crt"] .panel { border: 1px solid #5a3510; box-shadow: 0 0 18px rgba(255,122,0,.12); }
+html[data-theme="crt"] .ph { background: #100904; text-transform: uppercase; letter-spacing: 1px; }
+
+/* ---------- Grimório (pergaminho claro) ---------- */
+html[data-theme="grimorio"] {
+  --bg: #e7d8b4; --bg-img: radial-gradient(1000px 600px at 30% 0, #f3e7c8, #e2d0a6 70%);
+  --surface: #f4ead0; --surface-2: #efe2c0; --surface-3: #e5d4ab; --line: #c7ae7e; --line-2: #a88a5a;
+  --text: #3b2418; --text-2: #5a3d2b; --muted: #8a6d52;
+  --accent: #7a1f1f; --accent-rgb: 122, 31, 31; --accent-text: #7a1f1f; --accent-hover: #922a2a; --on-accent: #f4ead0;
+  --ok: #3f6b2a; --warn: #a65d00; --bad: #9b1c1c; --game-bg: #2a1d12; --scroll: #c7ae7e; --switch-off: #c7ae7e;
+  --toast-bg: #f4ead0; --overlay: rgba(59,36,24,.35); --track: #e5d4ab; --panel-r: 3px;
+  --font: Georgia, "Palatino Linotype", serif;
+}
+html[data-theme="grimorio"] #app { gap: 10px; padding: 10px; }
+html[data-theme="grimorio"] #sidebar, html[data-theme="grimorio"] #topbar, html[data-theme="grimorio"] #details { border: 3px double #a88a5a; }
+html[data-theme="grimorio"] .panel { border: 3px double #7a5a2e; box-shadow: 0 4px 14px rgba(59,36,24,.18); }
+html[data-theme="grimorio"] .ph { background: #efe2c0; border-bottom: 1px solid #a88a5a; font-variant: small-caps; letter-spacing: .5px; }
+html[data-theme="grimorio"] .brand-text b { color: #7a1f1f; font-variant: small-caps; font-size: 17px; }
+
+/* ---------- Steampunk ---------- */
+html[data-theme="steampunk"] {
+  --bg: #1a120b; --bg-img: radial-gradient(900px 500px at 60% 0, #2c1e12, #140d07 70%);
+  --surface: #231810; --surface-2: #2d1f14; --surface-3: #3a2819; --line: #5a3d22; --line-2: #8a5a2b;
+  --text: #f0dcc0; --text-2: #d0b48e; --muted: #9a7a56;
+  --accent: #c8893b; --accent-rgb: 200, 137, 59; --accent-text: #e0a95a; --accent-hover: #d99a4c; --on-accent: #1a120b;
+  --ok: #9ac46a; --warn: #e0a95a; --game-bg: #0d0805; --scroll: #5a3d22; --switch-off: #5a3d22;
+  --toast-bg: #231810f2; --overlay: rgba(10,6,3,.72); --panel-r: 6px;
+  --font: Georgia, serif; --font-num: "Courier New", monospace;
+  --rivets: radial-gradient(circle at 7px 7px, #d9a35c 2px, #6b4420 3px, transparent 4px),
+            radial-gradient(circle at calc(100% - 7px) 7px, #d9a35c 2px, #6b4420 3px, transparent 4px);
+}
+html[data-theme="steampunk"] .panel { border: 2px solid #8a5a2b; box-shadow: inset 0 0 0 1px #c8893b55, 0 6px 18px #0008; }
+html[data-theme="steampunk"] .ph { background: var(--rivets), linear-gradient(#3a2819, #231810); border-bottom: 2px solid #8a5a2b; padding-left: 18px; }
+html[data-theme="steampunk"] .stat { border: 1px solid #8a5a2b; background: #1a120b; box-shadow: inset 0 0 8px #000a; }
+html[data-theme="steampunk"] .stat b { color: #e0a95a; }
+html[data-theme="steampunk"] .btn.primary { background: linear-gradient(#d9a35c, #9a6328); color: #1a120b; }
+
+/* ---------- Floresta ---------- */
+html[data-theme="floresta"] {
+  --bg: #111811; --bg-img: none; --surface: #172117; --surface-2: #1d2a1d; --surface-3: #263726;
+  --line: #263526; --line-2: #34482f; --text: #e3ead8; --text-2: #b9c6a8; --muted: #84957a;
+  --accent: #8cbf6a; --accent-rgb: 140, 191, 106; --accent-text: #a8d488; --accent-hover: #9ccb7b; --on-accent: #0f1a0c;
+  --ok: #8cbf6a; --warn: #d9a441; --game-bg: #0a100a; --scroll: #34482f; --switch-off: #34482f;
+  --toast-bg: #172117f2; --overlay: rgba(5,10,5,.7); --panel-r: 12px;
+}
+html[data-theme="floresta"] #app { gap: 10px; padding: 10px; }
+html[data-theme="floresta"] #sidebar, html[data-theme="floresta"] #topbar, html[data-theme="floresta"] #details { border: 1px solid var(--line); border-radius: 14px; }
+html[data-theme="floresta"] .ph { background: #1d2a1d; }
+
+/* ---------- Gelo ---------- */
+html[data-theme="gelo"] {
+  --bg: #e6eff6; --bg-img: radial-gradient(1000px 600px at 80% -10%, #ffffff, #dbe8f2 65%);
+  --surface: rgba(255,255,255,.72); --surface-2: rgba(255,255,255,.6); --surface-3: #d6e5f0;
+  --line: rgba(43,100,150,.14); --line-2: rgba(43,100,150,.26); --text: #17324a; --text-2: #3f5d78; --muted: #7890a6;
+  --accent: #2b8fd6; --accent-rgb: 43, 143, 214; --accent-text: #1f78b8; --accent-hover: #3a9be0; --on-accent: #fff;
+  --ok: #1e9e72; --warn: #d08a1a; --bad: #d64545; --game-bg: #d6e5f0; --scroll: #b8cfe0; --switch-off: #c4d6e4;
+  --toast-bg: #ffffffee; --overlay: rgba(23,50,74,.3); --track: rgba(43,100,150,.12); --panel-r: 14px;
+}
+html[data-theme="gelo"] #app { gap: 12px; padding: 12px; }
+html[data-theme="gelo"] #sidebar, html[data-theme="gelo"] #topbar, html[data-theme="gelo"] #details { border: 1px solid rgba(255,255,255,.9); border-radius: 16px; backdrop-filter: blur(16px); box-shadow: 0 8px 30px rgba(43,100,150,.12); }
+html[data-theme="gelo"] .panel { border: 1px solid rgba(255,255,255,.95); box-shadow: 0 8px 26px rgba(43,100,150,.16); }
+html[data-theme="gelo"] .ph { background: rgba(255,255,255,.8); }
+
+/* ---------- Profundezas ---------- */
+html[data-theme="abismo"] {
+  --bg: #020c13; --bg-img: radial-gradient(1100px 700px at 50% 120%, #06303c, #020c13 60%);
+  --surface: #041722; --surface-2: #06202c; --surface-3: #0a2c3a; --line: #0b2f3d; --line-2: #11465a;
+  --text: #cfe9f0; --text-2: #92bcc8; --muted: #5d8896;
+  --accent: #3ff2c8; --accent-rgb: 63, 242, 200; --accent-text: #6ff7d7; --accent-hover: #5cf5d2; --on-accent: #022019;
+  --ok: #3ff2c8; --warn: #f2c94c; --bad: #ff6b8a; --game-bg: #01070b; --scroll: #11465a; --switch-off: #0b2f3d;
+  --toast-bg: #041722f2; --overlay: rgba(1,6,10,.75); --panel-r: 14px;
+}
+html[data-theme="abismo"] .dot, html[data-theme="abismo"] .acc.on .dot { box-shadow: 0 0 8px var(--ok); }
+html[data-theme="abismo"] .panel.sel { border-color: rgba(63,242,200,.6); box-shadow: 0 0 24px rgba(63,242,200,.18); }
+html[data-theme="abismo"] .stat b, html[data-theme="abismo"] .gd-vals b { color: #6ff7d7; text-shadow: 0 0 10px rgba(63,242,200,.4); }
+
+/* ---------- Sakura ---------- */
+html[data-theme="sakura"] {
+  --bg: #fdf1f4; --bg-img: none; --surface: #ffffff; --surface-2: #fff6f8; --surface-3: #fbe3ea;
+  --line: #f4d6df; --line-2: #ecbfcd; --text: #4a2c36; --text-2: #7a5260; --muted: #a8838f;
+  --accent: #e0628c; --accent-rgb: 224, 98, 140; --accent-text: #c94b76; --accent-hover: #e8759b; --on-accent: #fff;
+  --ok: #3da57a; --warn: #d68a1a; --bad: #d64545; --game-bg: #fbe3ea; --scroll: #ecbfcd; --switch-off: #f0cfd9;
+  --toast-bg: #ffffffee; --overlay: rgba(74,44,54,.28); --track: #fbe3ea; --panel-r: 18px;
+}
+html[data-theme="sakura"] #app { gap: 12px; padding: 12px; }
+html[data-theme="sakura"] #sidebar, html[data-theme="sakura"] #topbar, html[data-theme="sakura"] #details { border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 4px 18px rgba(224,98,140,.08); }
+html[data-theme="sakura"] .panel { border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(224,98,140,.12); }
+
+/* ---------- OLED ---------- */
+html[data-theme="oled"] {
+  --bg: #000; --bg-img: none; --surface: #000; --surface-2: #0b0b0b; --surface-3: #151515;
+  --line: #1c1c1c; --line-2: #2a2a2a; --text: #f2f2f2; --text-2: #b4b4b4; --muted: #707070;
+  --accent: #ffffff; --accent-rgb: 255, 255, 255; --accent-text: #ffffff; --accent-hover: #dcdcdc; --on-accent: #000;
+  --ok: #4ade80; --game-bg: #000; --scroll: #2a2a2a; --switch-off: #2a2a2a;
+  --toast-bg: #0b0b0bf2; --overlay: rgba(0,0,0,.8); --track: #151515; --panel-r: 10px;
+}
+html[data-theme="oled"] .panel { border-color: #1c1c1c; }
+html[data-theme="oled"] .panel.sel { border-color: #fff; }
+
+/* ---------- Alto contraste ---------- */
+html[data-theme="contraste"] {
+  --bg: #000; --bg-img: none; --surface: #000; --surface-2: #000; --surface-3: #1a1a1a;
+  --line: #fff; --line-2: #fff; --text: #fff; --text-2: #fff; --muted: #e6e6e6;
+  --accent: #ffe500; --accent-rgb: 255, 229, 0; --accent-text: #ffe500; --accent-hover: #fff27a; --on-accent: #000;
+  --ok: #00ff66; --warn: #ffe500; --bad: #ff4d4d; --game-bg: #000; --scroll: #fff; --switch-off: #555;
+  --toast-bg: #000; --overlay: rgba(0,0,0,.85); --track: #333; --panel-r: 4px;
+}
+html[data-theme="contraste"] body { font-size: 14.5px; font-weight: 600; }
+html[data-theme="contraste"] .panel, html[data-theme="contraste"] .btn, html[data-theme="contraste"] .stat, html[data-theme="contraste"] .acc { border: 2px solid #fff; }
+html[data-theme="contraste"] .panel.sel, html[data-theme="contraste"] .acc.sel { border-color: #ffe500; box-shadow: 0 0 0 2px #ffe500; }
+html[data-theme="contraste"] .acc { margin-bottom: 4px; }
+html[data-theme="contraste"] *:focus-visible { outline: 3px solid #ffe500 !important; outline-offset: 2px; }
+
+/* ---------- Café ---------- */
+html[data-theme="cafe"] {
+  --bg: #1c1510; --bg-img: none; --surface: #241b14; --surface-2: #2c2119; --surface-3: #382a1f;
+  --line: #33261c; --line-2: #4a382a; --text: #ecdcc8; --text-2: #c9b49a; --muted: #9a8470;
+  --accent: #d4a373; --accent-rgb: 212, 163, 115; --accent-text: #e2b98d; --accent-hover: #ddb085; --on-accent: #1c1510;
+  --ok: #a3c47a; --warn: #e0a95a; --game-bg: #120d0a; --scroll: #4a382a; --switch-off: #4a382a;
+  --toast-bg: #241b14f2; --overlay: rgba(12,8,6,.72); --panel-r: 10px;
+}
+
+/* ---------- Suíço ---------- */
+html[data-theme="suico"] {
+  --bg: #ffffff; --bg-img: none; --surface: #ffffff; --surface-2: #f4f4f4; --surface-3: #e9e9e9;
+  --line: #000; --line-2: #000; --text: #000; --text-2: #222; --muted: #666;
+  --accent: #e30613; --accent-rgb: 227, 6, 19; --accent-text: #e30613; --accent-hover: #c80511; --on-accent: #fff;
+  --ok: #000; --warn: #e30613; --bad: #e30613; --game-bg: #f4f4f4; --scroll: #000; --switch-off: #bbb;
+  --toast-bg: #fff; --overlay: rgba(0,0,0,.3); --track: #e9e9e9; --panel-r: 0;
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+html[data-theme="suico"] * { border-radius: 0 !important; box-shadow: none !important; }
+html[data-theme="suico"] #sidebar { border-right: 2px solid #000; }
+html[data-theme="suico"] #topbar { border-bottom: 2px solid #000; }
+html[data-theme="suico"] #details { border-left: 2px solid #000; }
+html[data-theme="suico"] .panel { border: 1px solid #000; }
+html[data-theme="suico"] .panel.sel { border: 2px solid #e30613; }
+html[data-theme="suico"] .brand-text b, html[data-theme="suico"] .ph .pname, html[data-theme="suico"] .d-head h2 { font-weight: 800; letter-spacing: -.3px; }
+html[data-theme="suico"] .ph { border-bottom: 1px solid #000; background: #fff; }
+html[data-theme="suico"] .acc.sel { background: #000; color: #fff; }
+html[data-theme="suico"] .acc.sel .mem { color: #fff; }
+
+/* ---------- Lista + palco (layout) ---------- */
+.pal-data { display: none; }
+html[data-theme="palco"] {
+  --bg: #0d1117; --bg-img: none; --surface: #121821; --surface-2: #18202b; --surface-3: #212b38;
+  --line: #1f2733; --line-2: #2c3746; --text: #e6edf3; --text-2: #aab6c3; --muted: #6f7d8c;
+  --accent: #f0a04b; --accent-rgb: 240, 160, 75; --accent-text: #f5b56f; --accent-hover: #f3ae62; --on-accent: #1d1208;
+  --game-bg: #080b10; --scroll: #2c3746; --switch-off: #2c3746; --panel-r: 12px; --sidebar: 330px;
+}
+html[data-theme="palco"] .acc { height: auto; min-height: 46px; padding-top: 6px; padding-bottom: 6px; }
+html[data-theme="palco"] .acc .name { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; overflow: visible; }
+html[data-theme="palco"] .acc .pal-data { display: block; font-size: 11px; font-weight: 500; color: var(--ok); }
+html[data-theme="palco"] #grid { padding: 14px; }
+
+/* ---------- Mosaico compacto (layout) ---------- */
+html[data-theme="mosaico"] {
+  --bg: #0b0c0f; --bg-img: none; --surface: #111318; --surface-2: #171a20; --surface-3: #20242c;
+  --line: #1b1e25; --line-2: #2a2f39; --text: #e8eaee; --text-2: #a9afba; --muted: #6c7380;
+  --accent: #7dd3fc; --accent-rgb: 125, 211, 252; --accent-text: #a5e0fd; --accent-hover: #93dbfd; --on-accent: #06202c;
+  --game-bg: #000; --panel-r: 0;
+}
+html[data-theme="mosaico"] #grid { gap: 2px; padding: 2px; background: #000; }
+html[data-theme="mosaico"] .panel { border: 0; }
+html[data-theme="mosaico"] .ph { height: 18px; min-height: 18px; padding: 0 6px; font-size: 10.5px; background: #000; }
+html[data-theme="mosaico"] .ph .icon-btn, html[data-theme="mosaico"] .ph .badge { display: none; }
+html[data-theme="mosaico"] .panel.sel .ph { background: var(--accent); color: var(--on-accent); }

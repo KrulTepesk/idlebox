@@ -241,14 +241,14 @@ html.light .spinner { border-color: #0001; border-top-color: var(--accent); }
 html.light .toast { box-shadow: 0 10px 30px -10px #0004; }
 
 /* ---------- escolher tema ---------- */
-.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .th { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px !important; border: 2px solid var(--line-2); background: var(--surface-2); text-align: left; cursor: pointer; transition: border-color .15s; }
 .th:hover { border-color: var(--accent); }
 .th.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .25); }
 .th b { font-size: 12.5px; color: var(--text); display: flex; align-items: center; gap: 6px; }
 .th b em { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 5px; background: var(--accent); color: var(--on-accent); }
 .th small { font-size: 11px; color: var(--muted); line-height: 1.35; }
-.mini { height: 78px; border-radius: 7px; overflow: hidden; display: grid; gap: 3px; padding: 4px; position: relative; }
+.mini { height: 64px; border-radius: 7px; overflow: hidden; display: grid; gap: 3px; padding: 4px; position: relative; }
 .mini i { display: block; border-radius: 3px; }
 .toggle#btnTheme { width: 100%; text-align: left; }
 html[data-theme="pixel"] input, html[data-theme="pixel"] textarea { background: #fff; border: 2px solid #000; }
