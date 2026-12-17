@@ -13,8 +13,10 @@ struct Pos {
 }
 
 /// Liga/desliga a barra. `x`/`y` = posição salva (em pixels lógicos); sem ela, fica no topo, no meio da tela.
+/// Precisa ser `async`: criar janela num comando síncrono trava a thread principal no Windows
+/// (aí o app parava de posicionar/esconder as contas).
 #[tauri::command]
-pub fn mini_bar(app: AppHandle, on: bool, x: Option<f64>, y: Option<f64>, width: Option<f64>) -> Result<(), String> {
+pub async fn mini_bar(app: AppHandle, on: bool, x: Option<f64>, y: Option<f64>, width: Option<f64>) -> Result<(), String> {
     if !on {
         if let Some(w) = app.get_webview_window(LABEL) {
             let _ = w.close();

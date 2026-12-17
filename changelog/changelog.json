@@ -2,8 +2,13 @@
   {
     "versao": "0.7.2",
     "data": "2026-12-16",
-    "titulo": "Correção: contas por cima do Resumo e das janelas",
+    "titulo": "Correção: barra mínima travava as contas",
     "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "Ligar a barra mínima travava a parte do app que posiciona as contas: elas ficavam paradas por cima do Resumo e das janelas do IdleBox. A barra agora abre sem travar nada."
+      },
       {
         "tipo": "correcao",
         "onde": "pc",
