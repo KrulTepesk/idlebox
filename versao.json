@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.8",
-  "novidades": "Visual Oni Pixel: Visual novo com arte em pixel: Oni Pixel (noite roxa, lua cheia, torii e cerejeiras), com detalhes em vermelho e cantos mais retos. No Android nada mudou nesta versão.",
+  "versao": "0.7.9",
+  "novidades": "Tela branca depois de minimizado: Depois de muito tempo minimizado (ou quando o PC dorme ou o driver de vídeo reinicia), a placa de vídeo podia perder o desenho do jogo e a conta ficava com a tela branca, mesmo rodando. Agora o IdleBox percebe isso e recarrega a conta sozinho; se acontecer de novo, reabre num processo novo. O navegador das contas não desiste mais da placa de vídeo depois de alguns erros dela, o que deixava os jogos sem conseguir desenhar até fechar o IdleBox. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.8/IdleBox.exe",
-    "sha256": "dde1873fdfb52c77a1f66c402c0992a8864c12cc70ff369b7b5ce0c436858ae6",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.9/IdleBox.exe",
+    "sha256": "8e42e9a04b3898355fc4cf157db9dab8aa22d1bdebf3b14c0324dcd93847c74c",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.8/IdleBox-Instalador.exe",
-      "sha256": "52f9077229b7ba934441b7da3691eb1f4e5698b32e9107078c65adda2774f3a5"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.9/IdleBox-Instalador.exe",
+      "sha256": "6ed7aa58f16901d1a5bf471087b028a6f233e5bb89a7e49ec30cdb8da673c152"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.8/IdleBox.apk",
-    "sha256": "830fd0c7f658bde3752f30022cf2c04a5ab5db0115041dcf53910042e6abcf8e",
-    "versionCode": 708
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.9/IdleBox.apk",
+    "sha256": "c94fce6c28792bc688c0764c18932dc992ba3eeb296d6d8a8e9aa653374ba163",
+    "versionCode": 709
   }
 }
