@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.6",
-  "novidades": "Novo nome no modo espelho: No modo espelho, a conta onde você joga agora se chama líder (selo LÍDER). As contas que repetem continuam com o selo ESPELHO. No Android nada mudou nesta versão.",
+  "versao": "0.7.7",
+  "novidades": "Visuais com arte: 4 visuais novos com arte de fundo: Noite Azul, Lua de Sangue, Kitsune e Floresta Élfica. A interface fica de vidro escuro com as cores e o brilho de cada arte. A personagem aparece centralizada na barra da esquerda e o cenário (castelo, templo, lua) aparece atrás da coluna da direita. Em Visual dá pra trocar pra arte inteira e deixar a arte mais escura. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.6/IdleBox.exe",
-    "sha256": "3b08bde84a2d6f41b2c0b9d8debdcd5fe2d460b2d3930d0ffd12d95077d3aa74",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.7/IdleBox.exe",
+    "sha256": "d4997eb6fd5738b7d9f4ee60dc0120a2e23b1812ac75ebf8e09ae9da6a7636b3",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.6/IdleBox-Instalador.exe",
-      "sha256": "c2a6160e7a4b0fa1b86215d520aa327bcc6ea8a13aa2e7947dae1f825cd2022c"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.7/IdleBox-Instalador.exe",
+      "sha256": "39f3e849cfaa9a5e5c70ba6891845bfb048459d1f72abc9d2b842f95e8064d0a"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.6/IdleBox.apk",
-    "sha256": "0b38260f4708595c0ec7f57a6315b8e13a8ffd5360dbfdfbb4308683e74cfb20",
-    "versionCode": 706
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.7/IdleBox.apk",
+    "sha256": "752467a5fb57dcbf76d8a604f6e89c9c8506bedfe9677a998fff7410fb83998e",
+    "versionCode": 707
   }
 }
