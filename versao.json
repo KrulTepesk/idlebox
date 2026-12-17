@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.4",
-  "novidades": "15 visuais novos: 15 visuais novos em Visual: Windows 98, Game Boy, Arcade CRT, Grimório, Steampunk, Floresta, Gelo, Profundezas, Sakura, OLED, Alto contraste, Café e Suíço minimalista. Dois visuais com layout próprio: Lista + palco (a lista mostra o ganho por hora de cada conta e só a conta escolhida fica na tela) e Mosaico compacto (quadros colados com cabeçalho fininho, mais espaço pro jogo). A tela de escolher visual agora mostra 4 por linha. No Android nada mudou nesta versão; os visuais novos chegam depois.",
+  "versao": "0.7.5",
+  "novidades": "Modo espelho: Modo espelho: escolha uma conta mãe e marque as contas que vão seguir. Os cliques, o arrastar, a rolagem e o teclado que você faz na mãe são repetidos nas outras na hora. Selos MÃE e ESPELHO no topo de cada conta e um aviso no alto da tela com o botão Parar. Dá pra trocar as contas sem desligar. Se as contas tiverem tamanhos diferentes, o clique vai pro ponto proporcional. Senha digitada na mãe nunca é repetida. Se a mãe for desligada, o espelho para sozinho. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.4/IdleBox.exe",
-    "sha256": "7193c7f760fe12b5dd8843253c7bf4b4488d98f0ddbbb90af8b9811e51ae48db",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.5/IdleBox.exe",
+    "sha256": "a3dd70b5211069e5273a11d0648f6f91c8d8ec86e2258ca2c984be30ffee1f38",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.4/IdleBox-Instalador.exe",
-      "sha256": "044ccdd89cc40e0770c0b2d4475e83132f80e43e692469e0c66c96fbe82849f2"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.5/IdleBox-Instalador.exe",
+      "sha256": "decb5c193c881e52d00acadda17e9f442bb51d1dc215adf3115b534f1cb9547c"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.4/IdleBox.apk",
-    "sha256": "d03c95cb4ecd1176d23673c161097ac569582d2483bc5512f2d688965878c352",
-    "versionCode": 704
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.5/IdleBox.apk",
+    "sha256": "3047cad9235944d4918775118ba9853627004e2426afb9421d6125665bcf546c",
+    "versionCode": 705
   }
 }
