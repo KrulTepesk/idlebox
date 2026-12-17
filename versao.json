@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.1",
-  "novidades": "Correção: contas por cima do app: Ao ligar a barra mínima, as contas apareciam por cima das janelas do IdleBox (Configurações, Visual etc.). Agora o app confere a posição das contas ao abrir/fechar janelas e a cada poucos segundos, e corrige sozinho. No Android nada mudou nesta versão.",
+  "versao": "0.7.2",
+  "novidades": "Correção: barra mínima travava as contas: Ligar a barra mínima travava a parte do app que posiciona as contas: elas ficavam paradas por cima do Resumo e das janelas do IdleBox. A barra agora abre sem travar nada. Com o modo econômico desligado, as contas às vezes continuavam aparecendo por cima do Resumo e das janelas do IdleBox. Agora elas são escondidas de verdade quando não estão na grade (o jogo continua rodando por trás). A posição das contas é enviada mesmo quando o Windows pausa o desenho da interface. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.1/IdleBox.exe",
-    "sha256": "4638af0b51bccb6696569e9bdc85e88d4192ba43c8142824d3ffa6c9bdd1a329",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.2/IdleBox.exe",
+    "sha256": "d042caea41a2503050c90f618eea64a0ac41a913e2d354ae43bdd21d80ea46bc",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.1/IdleBox-Instalador.exe",
-      "sha256": "beec492af5d61e92761289bdc44708b6485ba34fa90136a0a8fc6d14eb9ecaa2"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.2/IdleBox-Instalador.exe",
+      "sha256": "6d1bc45b55da0d71ebbbc731b8625f402b66a4da9a326eee972cf8dee91cc529"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.1/IdleBox.apk",
-    "sha256": "62d70fb0ec8bf89917ef21f373eeb4dfddbfceefd1f99f6af3fe391d19ca8904",
-    "versionCode": 701
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.2/IdleBox.apk",
+    "sha256": "4ad8815f71ed22288b30953dcaa2db26a0c17adbf5e5191bce5eba61523495a2",
+    "versionCode": 702
   }
 }
