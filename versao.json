@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.3",
-  "novidades": "Sair sempre fecha o app: \"Sair\" na bandeja agora sempre fecha o IdleBox e todos os processos das contas, mesmo se alguma coisa tiver travado. No Android nada mudou nesta versão.",
+  "versao": "0.7.4",
+  "novidades": "15 visuais novos: 15 visuais novos em Visual: Windows 98, Game Boy, Arcade CRT, Grimório, Steampunk, Floresta, Gelo, Profundezas, Sakura, OLED, Alto contraste, Café e Suíço minimalista. Dois visuais com layout próprio: Lista + palco (a lista mostra o ganho por hora de cada conta e só a conta escolhida fica na tela) e Mosaico compacto (quadros colados com cabeçalho fininho, mais espaço pro jogo). A tela de escolher visual agora mostra 4 por linha. No Android nada mudou nesta versão; os visuais novos chegam depois.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.3/IdleBox.exe",
-    "sha256": "d0c4dd5bf0b74e2ed1fbe470e48ffab8a07524312c30c142e867e89f30b99cdb",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.4/IdleBox.exe",
+    "sha256": "7193c7f760fe12b5dd8843253c7bf4b4488d98f0ddbbb90af8b9811e51ae48db",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.3/IdleBox-Instalador.exe",
-      "sha256": "fc8cdb0299db80a1df8cf28c10ae052ffe34e15ec8c2033e0ddd17472420fda2"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.4/IdleBox-Instalador.exe",
+      "sha256": "044ccdd89cc40e0770c0b2d4475e83132f80e43e692469e0c66c96fbe82849f2"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.3/IdleBox.apk",
-    "sha256": "c14ce500e4dbbc5e6bc72f6d66a3eb59bd2d66de06b265f565f26a5b1a263fcc",
-    "versionCode": 703
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.4/IdleBox.apk",
+    "sha256": "d03c95cb4ecd1176d23673c161097ac569582d2483bc5512f2d688965878c352",
+    "versionCode": 704
   }
 }
