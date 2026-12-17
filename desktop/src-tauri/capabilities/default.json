@@ -1,8 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Só a interface local (webview 'ui') fala com o Rust. Os jogos não têm acesso.",
-  "windows": ["main"],
-  "webviews": ["ui"],
-  "permissions": ["core:default"]
+  "description": "Só a interface local (webview 'ui') e a barra mínima ('mini') falam com o Rust. Os jogos não têm acesso.",
+  "windows": [
+    "main",
+    "mini"
+  ],
+  "webviews": [
+    "ui",
+    "mini"
+  ],
+  "permissions": [
+    "core:default"
+  ]
 }

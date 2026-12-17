@@ -5,6 +5,7 @@
 //! e cada conta tem o seu perfil (login/cookies separados).
 
 mod extras;
+mod mini;
 mod update;
 
 use std::{
@@ -149,7 +150,7 @@ fn profile_id(id: &str) -> [u8; 16] {
     out
 }
 
-fn global_args(app: &AppHandle) -> String {
+pub(crate) fn global_args(app: &AppHandle) -> String {
     app.try_state::<AppState>().map(|s| s.args.lock().unwrap().clone()).unwrap_or_else(|| browser_args(true))
 }
 
@@ -739,44 +740,88 @@ async fn open_extra(
     Ok(())
 }
 
-/// Atalhos globais: Ctrl+Alt+1..9 mostra a conta, Ctrl+Alt+0 volta pra grade,
-/// Ctrl+Alt+H mostra/esconde o IdleBox.
-fn register_hotkeys(app: &AppHandle) {
+/// Teclas dos atalhos globais (a pessoa escolhe nas Configurações).
+#[derive(Deserialize, Clone)]
+struct HotkeyCfg {
+    /// mostra/esconde o IdleBox (ex.: "ctrl+alt+h")
+    toggle: String,
+    /// volta pra grade (ex.: "ctrl+alt+0")
+    grid: String,
+    /// modificador das contas 1…9 (ex.: "ctrl+alt")
+    modifier: String,
+}
+
+fn combo_ok(c: &str) -> bool {
+    !c.is_empty() && c.len() <= 40 && c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '+')
+}
+
+/// Registra os atalhos. Devolve os que não deu pra registrar (inválidos ou já usados por outro programa).
+fn register_hotkeys(app: &AppHandle, k: &HotkeyCfg) -> Vec<String> {
     use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
     let gs = app.global_shortcut();
-    for n in 0..=9i32 {
-        let combo = format!("ctrl+alt+{n}");
-        let _ = gs.on_shortcut(combo.as_str(), move |app, _sc, ev| {
-            if ev.state == ShortcutState::Pressed {
-                show_main(app);
-                let _ = app.emit("hotkey", n);
-            }
-        });
-    }
-    let _ = gs.on_shortcut("ctrl+alt+h", |app, _sc, ev| {
-        if ev.state == ShortcutState::Pressed {
-            let visible = app.get_window("main").and_then(|w| w.is_visible().ok()).unwrap_or(false);
-            if visible {
-                if let Some(w) = app.get_window("main") {
-                    let _ = w.hide();
+    let mut failed = Vec::new();
+    let modifier = k.modifier.trim().trim_end_matches('+').to_lowercase();
+    if combo_ok(&modifier) {
+        for n in 1..=9i32 {
+            let combo = format!("{modifier}+{n}");
+            let r = gs.on_shortcut(combo.as_str(), move |app, _sc, ev| {
+                if ev.state == ShortcutState::Pressed {
+                    show_main(app);
+                    let _ = app.emit("hotkey", n);
                 }
-            } else {
-                show_main(app);
+            });
+            if r.is_err() {
+                failed.push(combo);
             }
         }
-    });
+    } else if !modifier.is_empty() {
+        failed.push(format!("{modifier}+1…9"));
+    }
+    let grid = k.grid.trim().to_lowercase();
+    if combo_ok(&grid) {
+        let r = gs.on_shortcut(grid.as_str(), |app, _sc, ev| {
+            if ev.state == ShortcutState::Pressed {
+                show_main(app);
+                let _ = app.emit("hotkey", 0);
+            }
+        });
+        if r.is_err() {
+            failed.push(grid);
+        }
+    }
+    let toggle = k.toggle.trim().to_lowercase();
+    if combo_ok(&toggle) {
+        let r = gs.on_shortcut(toggle.as_str(), |app, _sc, ev| {
+            if ev.state == ShortcutState::Pressed {
+                let visible = app.get_window("main").and_then(|w| w.is_visible().ok()).unwrap_or(false);
+                if visible {
+                    if let Some(w) = app.get_window("main") {
+                        let _ = w.hide();
+                    }
+                } else {
+                    show_main(app);
+                }
+            }
+        });
+        if r.is_err() {
+            failed.push(toggle);
+        }
+    }
+    failed
 }
 
 #[tauri::command]
-fn set_hotkeys(app: AppHandle, on: bool) {
+fn set_hotkeys(app: AppHandle, on: bool, keys: Option<HotkeyCfg>) -> Vec<String> {
     use tauri_plugin_global_shortcut::GlobalShortcutExt;
     let _ = app.global_shortcut().unregister_all();
-    if on {
-        register_hotkeys(&app);
+    if !on {
+        return Vec::new();
     }
+    let k = keys.unwrap_or(HotkeyCfg { toggle: "ctrl+alt+h".into(), grid: "ctrl+alt+0".into(), modifier: "ctrl+alt".into() });
+    register_hotkeys(&app, &k)
 }
 
-fn show_main(app: &AppHandle) {
+pub(crate) fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_window("main") {
         let _ = w.show();
         let _ = w.unminimize();
@@ -905,7 +950,8 @@ fn main() {
             update::check_update, update::install_update, update::app_version, update::open_releases, update::changelog,
             set_hotkeys, extras::vault_set, extras::vault_list, extras::vault_delete, extras::vault_fill,
             extras::pick_element, extras::export_config, extras::import_config, extras::diagnostics,
-            extras::open_repo_url, extras::open_issue
+            extras::open_repo_url, extras::open_issue,
+            mini::mini_bar, mini::mini_resize, mini::mini_focus
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o IdleBox");

@@ -1,6 +1,6 @@
 'use strict';
 const { invoke } = window.__TAURI__.core;
-const { listen } = window.__TAURI__.event;
+const { listen, emit } = window.__TAURI__.event;
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -17,7 +17,7 @@ const DEFAULT_CFG = {
     alerts: { windows: true, eachDrop: false, shot: true, discord: '', telegramToken: '', telegramChat: '' },
     hotkeys: true, lang: 'auto',
   },
-  schedule: [], presets: [],
+  schedule: [], presets: [], groups: [], timers: [],
 };
 
 // Atalhos do "Adicionar jogo" (dá pra colocar qualquer site)
@@ -388,7 +388,7 @@ function layoutGrid() {
   $('.summary', grid)?.remove();
   if (focusId && !R(focusId).running) focusId = null;
   const resumo = view === 'resumo';
-  panels.forEach((p) => p.classList.toggle('hidden', resumo || (!!focusId && p.dataset.id !== focusId)));
+  panels.forEach((p) => p.classList.toggle('hidden', resumo || (!!focusId && p.dataset.id !== focusId) || (!focusId && !inFilter(p.dataset.id))));
   $$('#layoutSeg button').forEach((b) => b.classList.toggle('active', resumo ? b.dataset.layout === 'resumo' : b.dataset.layout === String(cfg.settings.layout)));
   if (resumo) {
     grid.style.gridTemplateColumns = '1fr';
@@ -399,7 +399,8 @@ function layoutGrid() {
     scheduleLayout();
     return;
   }
-  const n = focusId ? 1 : panels.length;
+  const shown = panels.filter((p) => !p.classList.contains('hidden'));
+  const n = focusId ? 1 : shown.length;
   if (!n) {
     const hasGames = cfg.games.length > 0;
     grid.insertAdjacentHTML('beforeend', `<div class="empty"><div class="big">${ic('gamepad')}</div>
@@ -411,7 +412,7 @@ function layoutGrid() {
   // Bento: a conta escolhida fica grande e as outras em volta
   const bento = curTheme().id === 'bento' && cfg.settings.layout === 'auto' && !focusId && n >= 3;
   grid.classList.toggle('bento', bento);
-  const bigId = bento ? (panels.some((p) => p.dataset.id === selectedId) ? selectedId : panels[0].dataset.id) : null;
+  const bigId = bento ? (shown.some((p) => p.dataset.id === selectedId) ? selectedId : shown[0].dataset.id) : null;
   panels.forEach((p) => { p.classList.toggle('big', p.dataset.id === bigId); p.style.order = p.dataset.id === bigId ? '-1' : ''; });
   if (bento) {
     const small = n - 1;
@@ -434,7 +435,7 @@ function layoutGrid() {
 function renderSummary() {
   const el = $('.summary', grid);
   if (!el) return;
-  const accs = cfg.accounts;
+  const accs = cfg.accounts.filter((a) => inFilter(a.id));
   const on = accs.filter((a) => R(a.id).running);
   let ms = 0, opt = 0, drops = 0;
   accs.forEach((a) => { const d = dayOf(a); ms += d.ms; opt += d.opt; drops += d.drops; });
@@ -470,8 +471,11 @@ function renderSummary() {
     </div>
     ${accs.length ? `<div class="tbl-wrap"><table class="tbl">
       <thead><tr><th>Conta</th><th>Status</th><th>Hoje</th><th>Memória</th><th>CPU</th><th>Otim.</th><th>Quedas</th><th>Dados do jogo</th><th>Último evento</th><th></th></tr></thead>
-      <tbody>${rows}</tbody></table></div>` : '<div class="muted" style="padding:20px">Nenhuma conta ainda.</div>'}`;
+      <tbody>${rows}</tbody></table></div>` : '<div class="muted" style="padding:20px">Nenhuma conta ainda.</div>'}
+    ${compareHtml()}
+    ${calendarHtml()}`;
   el.onclick = (e) => {
+    if (statsClick(e)) return;
     const b = e.target.closest('[data-s]');
     const tr = e.target.closest('tr[data-id]');
     if (!tr) return;
@@ -519,8 +523,11 @@ function select(id) {
 function renderSidebar() {
   const el = $('#games');
   el.innerHTML = '';
+  renderGroups();
+  const filtering = !!cfg.settings.groupFilter;
   for (const g of cfg.games) {
-    const accs = cfg.accounts.filter((a) => a.gameId === g.id);
+    const accs = cfg.accounts.filter((a) => a.gameId === g.id && inFilter(a.id));
+    if (filtering && !accs.length) continue;
     const on = accs.filter((a) => R(a.id).running).length;
     const box = document.createElement('div');
     box.className = 'game';
@@ -533,13 +540,17 @@ function renderSidebar() {
     for (const a of accs) {
       const r = R(a.id);
       const row = document.createElement('div');
-      row.className = 'acc' + (r.running ? ' on' : '') + (selectedId === a.id ? ' sel' : '');
-      row.title = a.name;
+      row.className = 'acc' + (r.running ? ' on' : '') + (selectedId === a.id ? ' sel' : '') + (multi.has(a.id) ? ' multi' : '');
+      row.title = a.note ? `${a.name}\n${a.note}` : a.name;
+      row.dataset.acc = a.id;
+      const grp = a.groupId && groupOf(a.groupId);
+      if (grp) { row.style.setProperty('--gc', grp.color); row.classList.add('grouped'); }
       dragRow(row, a);
       row.innerHTML = `<span class="dot ${r.state ? 'busy' : ''}"></span><span class="ini">${esc(initials(a.name))}</span><span class="name">${esc(a.name)}</span>
         <span class="mem" data-mem="${a.id}">${r.running && r.mem ? fmtMB(r.mem) : ''}</span>
         <button class="icon-btn" title="${r.running ? 'Desligar' : 'Ligar'}">${ic(r.running ? 'power' : 'play')}</button>`;
       row.onclick = (e) => {
+        if (e.ctrlKey || e.shiftKey || e.metaKey) return toggleMulti(a.id); // Ctrl+clique: seleciona várias
         if (e.target.closest('button')) return r.running ? stopAccount(a.id) : startAccount(a.id);
         select(a.id);
         if (!r.running) startAccount(a.id);
@@ -555,6 +566,10 @@ function renderSidebar() {
 
 function renderCrumb() {
   const el = $('#crumb');
+  [...multi].forEach((id) => { if (!acc(id)) multi.delete(id); });
+  el.classList.toggle('bulk-on', multi.size > 0);
+  $('#topbar').classList.toggle('bulk-mode', multi.size > 0);
+  if (multi.size) return bulkCrumb(el);
   const total = cfg.accounts.length, on = Object.values(rt).filter((r) => r.running).length;
   if (view === 'resumo') {
     el.innerHTML = `<span>${ic('chart')}</span><span>Resumo do dia</span><span class="sub">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>`;
@@ -661,7 +676,7 @@ async function deleteAccount(id, skipConfirm = false) {
 function renderDetails() {
   const el = $('#details');
   const ae = document.activeElement;
-  if (ae && el.contains(ae) && ae.tagName === 'INPUT' && ae.type === 'number') return; // digitando: não apaga o campo
+  if (ae && el.contains(ae) && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ['number', 'datetime-local'].includes(ae.type)))) return; // digitando: não apaga o campo
   const a = selectedId && acc(selectedId);
   if (!a) {
     el.innerHTML = `<div class="d-empty">${ic('layers')}<div>Selecione uma conta pra ver<br>consumo, otimização e histórico.</div></div>`;
@@ -712,6 +727,7 @@ function renderDetails() {
       <label class="set" style="margin-top:8px"><span>Otimizar sozinho</span><input type="checkbox" class="switch" id="dAuto" ${a.autoOptimize ? 'checked' : ''}></label>
       <label class="set"><span>Quando passar de</span><span class="r"><input type="number" id="dLimit" min="256" step="128" value="${limitOf(a)}">MB</span></label>
       <label class="set"><span>Reiniciar a cada</span><span class="r"><input type="number" id="dRestart" min="0" max="48" step="1" value="${a.restartHours || 0}">h</span></label>
+      <label class="set" title="Só recarrega a página (mais rápido que otimizar). 0 = nunca"><span>Recarregar a cada</span><span class="r"><input type="number" id="dReloadMin" min="0" max="1440" step="5" value="${a.reloadMin || 0}">min</span></label>
       <div class="set"><span>Zoom</span><span class="zoom">
         <button class="icon-btn" data-a="zoomOut" title="Diminuir">${ic('minus')}</button><span>${Math.round((a.zoom || 1) * 100)}%</span>
         <button class="icon-btn" data-a="zoomIn" title="Aumentar">${ic('plus')}</button></span></div>
@@ -740,8 +756,11 @@ function renderDetails() {
       <div class="hint" style="margin-top:6px">Fica guardado só neste PC, criptografado pelo Windows. Serve pra preencher o login quando o jogo deslogar.</div>`}
     </div>
 
+    ${notesHtml(a)}
+
     <div class="sec">
       <div class="sec-h">Conta</div>
+      <label class="set"><span>Grupo</span><select id="dGroup"><option value="">Sem grupo</option>${(cfg.groups || []).map((x) => `<option value="${x.id}" ${a.groupId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="+">Novo grupo…</option></select></label>
       <div class="acts">
         <button class="btn full" data-a="float" ${off}>${ic('pin')}${r.detached ? 'Voltar pra grade' : 'Janela flutuante (sempre por cima)'}</button>
         <button class="btn" data-a="rename">${ic('pencil')}Renomear</button>
@@ -793,6 +812,9 @@ function renderDetails() {
         else detach(id, true);
         break;
       case 'report': openReport(id); break;
+      case 'remind': setReminder(a); break;
+      case 'remindDel': delete a.remind; save(); renderDetails(); break;
+      case 'goal': break;
       case 'power': r.running ? stopAccount(id) : startAccount(id); break;
       default: panelAction(id, b.dataset.a);
     }
@@ -800,6 +822,13 @@ function renderDetails() {
   $('#dAuto').onchange = (e) => { a.autoOptimize = e.target.checked; save(); };
   $('#dLimit').onchange = (e) => { a.limitMB = Math.max(256, +e.target.value || 1536); save(); renderDetails(); };
   $('#dRestart').onchange = (e) => { a.restartHours = Math.max(0, Math.min(48, +e.target.value || 0)); save(); };
+  $('#dReloadMin').onchange = (e) => { a.reloadMin = Math.max(0, Math.min(1440, Math.round(+e.target.value || 0))); R(a.id).lastReload = Date.now(); save(); };
+  $('#dGroup').onchange = (e) => {
+    if (e.target.value === '+') { multi = new Set([a.id]); editGroup(null).then(() => { multi.clear(); renderAll(); }); return; }
+    if (e.target.value) a.groupId = e.target.value; else delete a.groupId;
+    save(); renderSidebar(); layoutGrid();
+  };
+  bindNotes(a);
   const al = $('#dAutoLogin');
   if (al) al.onchange = (e) => { a.autoLogin = e.target.checked; save(); };
   el.querySelectorAll('[data-rmf]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); removeField(a.gameId, +b.dataset.rmf); }));
@@ -886,7 +915,7 @@ async function tick() {
       for (const id of ids) {
         const r = R(id), a = acc(id);
         if (!a) continue;
-        dayOf(a).ms += dt;
+        addUptime(a, dt);
         if (r.state) continue;
         const m = res.items.find((x) => x.id === id);
         r.mem = m ? m.mem_mb : 0;
@@ -900,11 +929,13 @@ async function tick() {
         const since = now - r.lastOpt;
         if (a.autoOptimize && r.mem > limitOf(a) && since > 120000) optimize(id, `otimizada sozinha (passou de ${fmtMB(limitOf(a))})`);
         else if (a.restartHours > 0 && since > a.restartHours * 3600000) optimize(id, `reinício programado (${a.restartHours} h)`);
+        if (now - (r.lastOpt || 0) < 5000) r.lastReload = now; // acabou de reabrir: conta o "recarregar a cada" daqui
       }
       if (now - lastUptimeSave > 30000) { lastUptimeSave = now; save(); }
     } else {
       totals = { mem: 0, cpu: 0 };
     }
+    tickV07(now);
     updateLive();
   } catch { /* ignora uma medição perdida */ }
   setTimeout(tick, document.hidden ? 5000 : 2000);
@@ -971,6 +1002,7 @@ const alertBox = (text) => ask({ title: 'Ops', text, okLabel: 'OK' });
 // ---------- geral ----------
 function renderAll() {
   renderSidebar();
+  renderTimers();
   layoutGrid();
   renderDetails();
   Object.keys(rt).forEach(updatePanelHead);
@@ -979,6 +1011,7 @@ function renderAll() {
 
 function applySettingsUI() {
   applyTheme(cfg.settings.theme);
+  applyMiniUI();
   $('#btnCollapse').innerHTML = ic('chevronLeft');
   $('#btnCollapse').title = cfg.settings.collapsed ? 'Expandir barra' : 'Recolher barra';
   for (const [sel, key] of [['#setAds', 'blockAds'], ['#setMute', 'muteAll'], ['#setEco', 'eco']]) {
@@ -1187,6 +1220,7 @@ async function openSettings() {
         if (info?.available) $('#modalCancel').click(); // a faixa verde aparece no topo
       };
       f.querySelector('[data-action=news]').onclick = () => { $('#modalCancel').click(); setTimeout(() => openChangelog(), 50); };
+      f.querySelector('[data-action=keys]').onclick = () => { $('#modalCancel').click(); setTimeout(openKeys, 50); };
       f.querySelector('[data-action=sched]').onclick = () => { $('#modalCancel').click(); setTimeout(openSchedule, 50); };
       f.querySelector('[data-action=presets]').onclick = () => { $('#modalCancel').click(); setTimeout(openPresets, 50); };
       f.querySelector('[data-action=export]').onclick = () => { $('#modalCancel').click(); setTimeout(exportCfg, 50); };
@@ -1208,8 +1242,9 @@ async function openSettings() {
       { key: 'lang', type: 'select', label: 'Idioma', value: st.lang || 'auto', hint: 'Vale quando o IdleBox reiniciar',
         options: [['auto', 'Automático (do Windows)'], ['pt', 'Português'], ['en', 'English'], ['es', 'Español']] },
       { type: 'section', label: 'Atalhos e automação' },
-      { key: 'hotkeys', type: 'checkbox', label: 'Atalhos de teclado globais', value: st.hotkeys !== false,
-        hint: 'Funcionam mesmo com outro programa na frente: Ctrl+Alt+1…9 mostra a conta, Ctrl+Alt+0 volta pra grade, Ctrl+Alt+H mostra/esconde o IdleBox' },
+      { key: 'hotkeys', type: 'checkbox', label: 'Atalhos de teclado globais', value: st.hotkeys !== false, hint: hotkeyHint() },
+      { key: 'keys', type: 'action', label: 'Escolher as teclas dos atalhos', icon: 'settings' },
+      { key: 'mini', type: 'checkbox', label: 'Barra mínima', value: !!st.mini, hint: 'Faixa fininha sempre por cima de tudo com o status das contas e o ganho por hora' },
       { key: 'sched', type: 'action', label: `Agendador (${(cfg.schedule || []).length} regra(s))`, icon: 'timer' },
       { key: 'presets', type: 'action', label: `Arranjos salvos (${(cfg.presets || []).length})`, icon: 'layers' },
       { type: 'section', label: 'Windows' },
@@ -1241,7 +1276,8 @@ async function openSettings() {
     closeToTray: res.closeToTray, watch: res.watch, watchSec: Math.max(10, Math.min(600, res.watchSec || 30)), dropWords: res.dropWords,
   });
   Object.assign(al, { windows: res.alertWin, eachDrop: res.eachDrop, shot: res.shot, discord: res.discord, telegramToken: res.tgToken, telegramChat: res.tgChat });
-  if (res.hotkeys !== (st.hotkeys !== false)) { st.hotkeys = res.hotkeys; invoke('set_hotkeys', { on: !!res.hotkeys }).catch(() => {}); }
+  if (res.hotkeys !== (st.hotkeys !== false)) { st.hotkeys = res.hotkeys; applyHotkeys(true); }
+  if (res.mini !== !!st.mini) setMini(res.mini);
   if (res.lang !== (st.lang || 'auto')) { st.lang = res.lang; toast('O idioma muda quando o IdleBox reiniciar', 'info'); }
   save();
   invoke('set_close_to_tray', { on: !!st.closeToTray });
@@ -1260,6 +1296,8 @@ $('#btnSched').innerHTML = ic('timer') + '<span class="t-txt">Agendador</span>';
 $('#btnSched').onclick = () => openSchedule();
 $('#btnPresets').innerHTML = ic('layers') + '<span class="t-txt">Arranjos</span>';
 $('#btnPresets').onclick = () => openPresets();
+$('#btnMini').innerHTML = ic('minus') + '<span class="t-txt">Barra mínima</span>';
+$('#btnMini').onclick = () => setMini(!cfg.settings.mini);
 $('#updBanner').onclick = askUpdate;
 listen('tray-mute', () => { $('#setMute').checked = !$('#setMute').checked; $('#setMute').dispatchEvent(new Event('change')); });
 
@@ -1311,7 +1349,9 @@ document.addEventListener('keydown', (e) => {
   invoke('set_close_to_tray', { on: !!cfg.settings.closeToTray });
   cfg.schedule ||= []; cfg.presets ||= [];
   setLang(cfg.settings.lang);
-  invoke('set_hotkeys', { on: cfg.settings.hotkeys !== false }).catch(() => {});
+  cfg.groups ||= []; cfg.timers ||= [];
+  applyHotkeys(true);
+  if (cfg.settings.mini) setMini(true, true);
   vaultIds = new Set(await invoke('vault_list').catch(() => []));
   applySettingsUI();
   const auto = cfg.accounts.filter((a) => a.autostart);

@@ -50,6 +50,7 @@ function handleProbeExtras(id, res) {
     e.hist.push({ t: now, v });
     while (e.hist.length && (now - e.hist[0].t > 7200000 || e.hist.length > 500)) e.hist.shift();
   }
+  checkGoals(id);
   for (const t of res.triggers || []) {
     const cd = (r.trig ||= {});
     if (now - (cd[t] || 0) < 15 * 60000) continue; // o mesmo aviso no máximo a cada 15 min
@@ -76,14 +77,18 @@ function updateGameData(a) {
     }
     return;
   }
-  const key = fields.map((f) => f.name).join('|');
+  const key = fields.map((f) => f.name + (f.goal || '')).join('|');
   if (el.dataset.k !== key) {
     el.dataset.k = key;
     el.innerHTML = fields.map((f, i) => `<div class="gd-row">
-      <div class="gd-top"><span class="gd-name">${esc(f.name)}</span><button class="icon-btn" data-rmf="${i}" title="Parar de acompanhar">${ic('x')}</button></div>
+      <div class="gd-top"><span class="gd-name">${esc(f.name)}</span>
+        <button class="icon-btn" data-goal="${i}" title="Meta e previsão">${ic('flag')}</button>
+        <button class="icon-btn" data-rmf="${i}" title="Parar de acompanhar">${ic('x')}</button></div>
       <div class="gd-vals"><b data-gv="${i}">—</b><span data-gr="${i}"></span></div>
+      <div class="gd-eta" data-ge="${i}"></div>
       <canvas data-gc="${i}"></canvas></div>`).join('');
     el.querySelectorAll('[data-rmf]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); removeField(a.gameId, +b.dataset.rmf); }));
+    el.querySelectorAll('[data-goal]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); setGoal(a.gameId, +b.dataset.goal); }));
   }
   fields.forEach((f, i) => {
     const e = r.vals?.[f.name];
@@ -91,6 +96,10 @@ function updateGameData(a) {
     const ph = e ? perHour(e.hist) : null;
     const rEl = el.querySelector(`[data-gr="${i}"]`);
     rEl.textContent = ph == null ? '' : `+${fmtNum(ph)}/h`;
+    const eEl = el.querySelector(`[data-ge="${i}"]`);
+    const eta = etaText(f, e);
+    eEl.textContent = eta;
+    eEl.classList.toggle('hit', eta.endsWith('atingida'));
     spark(el.querySelector(`[data-gc="${i}"]`), (e?.hist || []).slice(-120).map((p) => p.v), '#22d3ee');
   });
 }

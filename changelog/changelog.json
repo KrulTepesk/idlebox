@@ -1,5 +1,62 @@
 [
   {
+    "versao": "0.7.0",
+    "data": "2026-12-16",
+    "titulo": "Grupos, cronômetros, metas e barra mínima",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Grupos de contas (Principais, Alts…) com cor: filtre a barra e a grade por grupo e ligue/desligue o grupo inteiro. Clique de novo no grupo pra ver as opções."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Ações em grupo: Ctrl+clique em várias contas e ligue, desligue, recarregue, silencie, otimize ou mude de grupo todas de uma vez."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Cronômetros no topo (\"Baú em 4h\", \"Evento às 18:00\"), com aviso quando acabam e opção de repetir sozinho."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Notas por conta, com lembrete em dia e hora marcados."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Recarregar a cada X minutos, direto em cada conta (mais leve que reiniciar)."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Metas e previsão: no ícone de bandeira de um dado do jogo, defina uma meta (ex.: 1M) e veja \"às 23:40\" ou \"em 3 dias\". Avisa quando chegar."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Resumo: comparar quanto cada conta ganha por hora (gráfico lado a lado) e calendário do mês com o tempo que cada conta ficou ligada."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Barra mínima: uma faixa fininha sempre por cima de tudo com o status das contas e o ganho por hora. Clique numa conta pra abrir ela; arraste pela pontinha."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Escolha as teclas dos atalhos globais (Configurações > Escolher as teclas dos atalhos). Dica: Ctrl+Shift não atrapalha o AltGr do teclado ABNT2."
+      },
+      {
+        "tipo": "aviso",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão; essas novidades chegam depois."
+      }
+    ]
+  },
+  {
     "versao": "0.6.1",
     "data": "2026-12-16",
     "titulo": "Tudo da 0.6.0 agora no Android",

@@ -1,6 +1,7 @@
 'use strict';
 // Ícones em SVG (traço), no estilo "lucide". ic('nome') devolve o <svg>.
 const ICONS = {
+  flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
   key: '<path d="M14.5 4a5.5 5.5 0 1 1-4.7 8.4L3 19.2V21h3v-2h2v-2h2l1.6-1.6"/><path d="M16.5 7.5h.01"/>',
   pin: '<path d="M9 3h6"/><path d="M10 3v6l-3 4h10l-3-4V3"/><path d="M12 13v8"/>',
   bug: '<path d="M8 8h8v6a4 4 0 0 1-8 0z"/><path d="M9.5 8a2.5 2.5 0 0 1 5 0"/><path d="M4 11h4M16 11h4M4 17h4M16 17h4M12 10v8"/>',

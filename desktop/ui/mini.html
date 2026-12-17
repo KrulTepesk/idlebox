@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>IdleBox · barra mínima</title>
+<style>
+  :root { --bg: #0e1430; --line: #26305a; --text: #e6ecff; --muted: #8b93b8; --accent: #22d3ee; --ok: #3ddc84; --warn: #ffb020; --bad: #ef4444; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+  body { font: 600 12px/1 "Segoe UI", system-ui, sans-serif; color: var(--text); }
+  #bar { display: inline-flex; align-items: center; gap: 6px; height: 30px; margin: 2px; padding: 0 6px 0 4px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 9px; box-sizing: border-box; white-space: nowrap; }
+  #grip { width: 10px; height: 18px; cursor: grab; background-image: radial-gradient(var(--muted) 1px, transparent 1.4px); background-size: 4px 4px; opacity: .7; }
+  .acc { position: relative; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; cursor: pointer;
+    font-size: 10px; color: #0b0d18; background: var(--muted); }
+  .acc.off { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+  .acc i { position: absolute; right: -2px; top: -2px; width: 7px; height: 7px; border-radius: 50%; border: 2px solid var(--bg); }
+  .acc:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .rate { color: var(--ok); padding: 0 4px; }
+  .rate small { color: var(--muted); font-weight: 600; margin-right: 3px; }
+  .sep { width: 1px; height: 16px; background: var(--line); }
+  #x { width: 18px; height: 18px; border: 0; background: none; color: var(--muted); cursor: pointer; font: 700 13px/1 sans-serif; padding: 0; border-radius: 4px; }
+  #x:hover { color: var(--text); background: var(--line); }
+  .empty { color: var(--muted); font-weight: 500; padding: 0 4px; }
+</style>
+</head>
+<body>
+<div id="bar"><div id="grip" data-tauri-drag-region title="Arraste pra mudar de lugar"></div><span class="empty">IdleBox</span></div>
+<script>
+'use strict';
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const bar = document.getElementById('bar');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let lastKey = '', lastW = 0;
+
+function render(st) {
+  const key = JSON.stringify(st);
+  if (key === lastKey) return;
+  lastKey = key;
+  for (const [k, v] of Object.entries(st.colors || {})) document.documentElement.style.setProperty('--' + k, v);
+  const accs = st.accounts.map((a) => `<div class="acc ${a.on ? '' : 'off'}" data-id="${esc(a.id)}" title="${esc(a.tip)}"
+      style="${a.on ? `background:${esc(a.color)}` : ''}">${esc(a.ini)}${a.on ? `<i style="background:var(--${a.status})"></i>` : ''}</div>`).join('');
+  const rates = st.rates.map((r) => `<span class="rate"><small>${esc(r.name)}</small>+${esc(r.value)}/h</span>`).join('');
+  bar.innerHTML = `<div id="grip" data-tauri-drag-region title="${esc(st.dragTip)}"></div>${accs || `<span class="empty">${esc(st.emptyTxt)}</span>`}
+    ${rates ? `<span class="sep"></span>${rates}` : ''}<button id="x" title="${esc(st.closeTip)}">×</button>`;
+  const w = Math.ceil(bar.getBoundingClientRect().width) + 4;
+  if (Math.abs(w - lastW) > 1) { lastW = w; invoke('mini_resize', { width: w }); }
+}
+
+bar.addEventListener('click', (e) => {
+  if (e.target.id === 'x') return invoke('mini_bar', { on: false });
+  const a = e.target.closest('.acc');
+  if (a) invoke('mini_focus', { id: a.dataset.id });
+});
+listen('mini-state', (e) => render(e.payload));
+</script>
+</body>
+</html>
