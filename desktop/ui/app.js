@@ -1066,6 +1066,10 @@ const THEMES = [
   { id: 'suico', name: 'Suíço minimalista', desc: 'Preto, branco e um vermelho', side: 'full', light: true, sw: ['#ffffff', '#ffffff', '#e30613', '#000000'] },
   { id: 'palco', name: 'Lista + palco', desc: 'Lista com ganhos e uma conta grande', side: 'full', sw: ['#0d1117', '#121821', '#f0a04b', '#212b38'] },
   { id: 'mosaico', name: 'Mosaico compacto', desc: 'Quadros colados, mais espaço pro jogo', side: 'full', sw: ['#0b0c0f', '#000000', '#7dd3fc', '#20242c'] },
+  { id: 'noiteazul', name: 'Noite Azul', desc: 'Arte: lua cheia, castelo e borboletas', side: 'full', art: true, sw: ['#060a22', '#0b1440', '#5b8cff', '#16337e'] },
+  { id: 'luasangue', name: 'Lua de Sangue', desc: 'Arte: lua vermelha, templo e pétalas', side: 'full', art: true, sw: ['#16030a', '#2a060d', '#ff3352', '#5c0b18'] },
+  { id: 'kitsune', name: 'Kitsune', desc: 'Arte: pôr do sol, torii e cerejeiras', side: 'full', art: true, sw: ['#1e0806', '#5a1a0d', '#ff9548', '#ff8f3a'] },
+  { id: 'elfica', name: 'Floresta Élfica', desc: 'Arte: floresta, castelo e vaga-lumes', side: 'full', art: true, sw: ['#03100a', '#0a3322', '#3ee08a', '#0e4a30'] },
 ];
 const themeOf = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 const curTheme = () => themeOf(cfg?.settings.theme);
@@ -1075,6 +1079,7 @@ function applyTheme(id) {
   root.dataset.theme = t.id;
   root.classList.toggle('light', !!t.light);
   root.classList.toggle('avatars', t.side === 'rail' || t.side === 'dock');
+  if (typeof applyArt === 'function') applyArt(t.id);
   // o dock sempre mostra as contas como ícones
   app.classList.toggle('collapsed', t.side === 'dock' || !!cfg.settings.collapsed);
   lastLayout = '';
@@ -1098,6 +1103,10 @@ function miniPreview(t) {
     return `<div class="mini" style="background:${bg};grid-template-columns:30px 1fr;grid-template-rows:1fr">
       <i style="background:${side}"></i><i style="background:${acc};opacity:.9"></i></div>`;
   }
+  if (t.art) {
+    return `<div class="mini art-mini" style="--a:${acc};background:url('fundos/${t.id}-mini.webp');grid-template-columns:22px 1fr 1fr;grid-template-rows:1fr 1fr">
+      <i style="grid-row:1/-1"></i><i></i><i></i><i></i><i></i></div>`;
+  }
   const w = t.side === 'rail' ? 10 : 22;
   return `<div class="mini" style="background:${bg};grid-template-columns:${w}px 1fr 1fr;grid-template-rows:1fr 1fr">
     <i style="grid-row:1/-1;background:${side}"></i>${tile(0)}${tile(1)}${tile(2)}${tile(3)}</div>`;
@@ -1107,15 +1116,19 @@ async function openThemes() {
   const before = cfg.settings.theme || 'neon';
   let pick = before;
   const html = `<div class="themes">${THEMES.map((t) => `<button type="button" class="th${t.id === before ? ' on' : ''}" data-t="${t.id}">
-      ${miniPreview(t)}<b>${esc(t.name)}${t.id === 'neon' ? '<em>padrão</em>' : ''}</b><small>${esc(t.desc)}</small></button>`).join('')}</div>`;
+      ${miniPreview(t)}<b>${esc(t.name)}${t.id === 'neon' ? '<em>padrão</em>' : ''}</b><small>${esc(t.desc)}</small></button>`).join('')}</div>`
+    + (typeof artSectionHtml === 'function' ? artSectionHtml() : '');
   const res = await ask({
     title: 'Visual do IdleBox', html, wide: true, okLabel: 'Usar este',
-    onMount: (f) => f.querySelectorAll('.th').forEach((b) => (b.onclick = () => {
-      pick = b.dataset.t;
-      f.querySelectorAll('.th').forEach((x) => x.classList.toggle('on', x === b));
-      cfg.settings.theme = pick;
-      applyTheme(pick); // mostra na hora; se cancelar, volta
-    })),
+    onMount: (f) => {
+      f.querySelectorAll('.th').forEach((b) => (b.onclick = () => {
+        pick = b.dataset.t;
+        f.querySelectorAll('.th').forEach((x) => x.classList.toggle('on', x === b));
+        cfg.settings.theme = pick;
+        applyTheme(pick); // mostra na hora; se cancelar, volta
+      }));
+      if (typeof bindArtSection === 'function') bindArtSection(f);
+    },
   });
   if (!res) { cfg.settings.theme = before; applyTheme(before); return; }
   cfg.settings.theme = pick;

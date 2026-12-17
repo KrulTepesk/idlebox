@@ -1,0 +1,89 @@
+/* Visuais com arte de fundo (0.7.7): Noite Azul, Lua de Sangue, Kitsune e Floresta Élfica.
+   A arte fica atrás de tudo (fundos.js); aqui as superfícies viram vidro escuro na cor da arte. */
+
+#art { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: rgb(var(--glass-rgb, 0, 0, 0)); }
+#art[data-focus="personagem"] img.l { -webkit-mask-image: linear-gradient(90deg, #000 75%, transparent); mask-image: linear-gradient(90deg, #000 75%, transparent); }
+#art img.r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%); mask-image: linear-gradient(90deg, transparent, #000 35%); }
+#art img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; will-change: transform; }
+#art::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--art-dim, 0); }
+
+html.arted body { background: #000; }
+html.arted #app { position: relative; z-index: 1; }
+html.arted #sidebar { background: linear-gradient(180deg, rgba(var(--glass-rgb), .05) 0%, rgba(var(--glass-rgb), .18) 45%, rgba(var(--glass-rgb), .6) 100%);
+  border-right: 1px solid rgba(var(--accent-rgb), .25); text-shadow: 0 1px 3px #000; }
+html.arted #topbar { background: rgba(var(--glass-rgb), .62); border-bottom: 1px solid rgba(var(--accent-rgb), .22); }
+html.arted #details { background: linear-gradient(180deg, rgba(var(--glass-rgb), .74), rgba(var(--glass-rgb), .52)); border-left: 1px solid rgba(var(--accent-rgb), .25); }
+html.arted .game { background: rgba(var(--glass-rgb), .3); border: 1px solid rgba(var(--accent-rgb), .32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 0 22px -8px rgba(var(--accent-rgb), .5); }
+html.arted .settings { background: rgba(var(--glass-rgb), .66); border: 1px solid rgba(var(--accent-rgb), .22); border-radius: 12px; padding: 8px 6px; }
+html.arted .add-game { background: rgba(var(--glass-rgb), .5); }
+html.arted #groupBar button, html.arted .grp { background-color: rgba(var(--glass-rgb), .6); }
+html.arted .toggle.active { background: rgba(var(--accent-rgb), .16); color: var(--accent-text); }
+html.arted #grid { gap: 10px; padding: 10px; }
+html.arted .panel { background: var(--game-bg); border: 1px solid rgba(var(--accent-rgb), .4); box-shadow: 0 0 26px -10px rgba(var(--accent-rgb), .6); }
+html.arted .panel.sel { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .45), 0 0 32px -6px rgba(var(--accent-rgb), .65); }
+html.arted .ph { background: linear-gradient(180deg, rgba(var(--glass-rgb), .96), rgba(var(--glass-rgb), .86)); border-bottom: 1px solid rgba(var(--accent-rgb), .28); }
+html.arted .stat, html.arted .tmr, html.arted .seg, html.arted .mir-pill { background: rgba(var(--glass-rgb), .7); border-color: rgba(var(--accent-rgb), .3); }
+html.arted .stat b { color: var(--accent-text); }
+html.arted .card, html.arted .gd { background: rgba(var(--glass-rgb), .55); border-color: rgba(var(--accent-rgb), .22); }
+html.arted .brand-text b, html.arted .ph .pname, html.arted .gh .name, html.arted #crumb { font-family: var(--font-h); letter-spacing: .2px; }
+html.arted .brand-text b { font-size: 17px; text-shadow: 0 0 14px rgba(var(--accent-rgb), .6), 0 1px 3px #000; }
+html.arted .badge.mem { background: rgba(var(--accent-rgb), .15); color: var(--accent-text); }
+html.arted .dot.on, html.arted .acc.on .dot { box-shadow: 0 0 8px var(--ok); }
+html.arted #modal { background: rgba(0, 0, 0, .55); }
+html.arted #modalForm { background: rgba(var(--glass-rgb), .96); border: 1px solid rgba(var(--accent-rgb), .42);
+  box-shadow: 0 0 44px -12px rgba(var(--accent-rgb), .55), 0 30px 80px -20px #000; }
+html.arted .toast { background: rgba(var(--glass-rgb), .96); border-color: rgba(var(--accent-rgb), .42); }
+html.arted #modalForm [type=submit] { box-shadow: 0 0 16px -4px rgba(var(--accent-rgb), .8); }
+
+/* ---------- Noite Azul ---------- */
+html[data-theme="noiteazul"] {
+  --glass-rgb: 6, 10, 34;
+  --bg: rgba(4, 8, 26, .72); --bg-img: none; --surface: rgba(6, 10, 34, .9); --surface-2: rgba(120, 150, 255, .08); --surface-3: rgba(120, 150, 255, .14);
+  --line: rgba(110, 140, 255, .18); --line-2: rgba(120, 150, 255, .32); --text: #e9eeff; --text-2: #b0bdea; --muted: #7584bd;
+  --accent: #5b8cff; --accent-rgb: 91, 140, 255; --accent-text: #93b5ff; --accent-hover: #779fff; --on-accent: #050d2a; --accent-soft: rgba(91, 140, 255, .22);
+  --ok: #6fd3ff; --game-bg: #040820; --scroll: #26357a; --switch-off: #1f2a5e; --toast-bg: rgba(6, 10, 34, .96); --overlay: rgba(2, 4, 14, .6);
+  --font-h: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif; --panel-r: 12px;
+}
+
+/* ---------- Lua de Sangue ---------- */
+html[data-theme="luasangue"] {
+  --glass-rgb: 22, 3, 7;
+  --bg: rgba(16, 2, 5, .72); --bg-img: none; --surface: rgba(22, 3, 7, .9); --surface-2: rgba(255, 80, 100, .08); --surface-3: rgba(255, 80, 100, .14);
+  --line: rgba(255, 70, 95, .18); --line-2: rgba(255, 80, 100, .32); --text: #ffeaec; --text-2: #e6acb3; --muted: #ab6a73;
+  --accent: #ff3352; --accent-rgb: 255, 51, 82; --accent-text: #ff7d90; --accent-hover: #ff5570; --on-accent: #1a0205; --accent-soft: rgba(255, 51, 82, .22);
+  --ok: #ff8fa0; --warn: #ffb020; --bad: #ff4d4d; --game-bg: #0d0204; --scroll: #5e1322; --switch-off: #3d0e17; --toast-bg: rgba(22, 3, 7, .96); --overlay: rgba(10, 0, 3, .6);
+  --font-h: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif; --panel-r: 12px;
+}
+
+/* ---------- Kitsune ---------- */
+html[data-theme="kitsune"] {
+  --glass-rgb: 30, 8, 6;
+  --bg: rgba(24, 6, 4, .72); --bg-img: none; --surface: rgba(30, 8, 6, .9); --surface-2: rgba(255, 160, 100, .08); --surface-3: rgba(255, 160, 100, .14);
+  --line: rgba(255, 150, 90, .18); --line-2: rgba(255, 160, 100, .34); --text: #fff1e6; --text-2: #efc0a0; --muted: #b8846a;
+  --accent: #ff9548; --accent-rgb: 255, 149, 72; --accent-text: #ffb57a; --accent-hover: #ffa863; --on-accent: #2a0f00; --accent-soft: rgba(255, 149, 72, .22);
+  --ok: #ffd166; --warn: #ffb347; --bad: #ff5a4a; --game-bg: #140504; --scroll: #6e2a17; --switch-off: #4c1c10; --toast-bg: rgba(30, 8, 6, .96); --overlay: rgba(14, 3, 1, .6);
+  --font-h: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif; --panel-r: 12px;
+}
+
+/* ---------- Floresta Élfica ---------- */
+html[data-theme="elfica"] {
+  --glass-rgb: 3, 16, 10;
+  --bg: rgba(2, 12, 7, .72); --bg-img: none; --surface: rgba(3, 16, 10, .9); --surface-2: rgba(90, 255, 160, .08); --surface-3: rgba(90, 255, 160, .14);
+  --line: rgba(80, 230, 150, .18); --line-2: rgba(90, 240, 160, .32); --text: #e9fff2; --text-2: #a9dabd; --muted: #6aa588;
+  --accent: #3ee08a; --accent-rgb: 62, 224, 138; --accent-text: #7ef0b4; --accent-hover: #5ae89c; --on-accent: #02160c; --accent-soft: rgba(62, 224, 138, .22);
+  --ok: #b8ff6a; --game-bg: #020c06; --scroll: #15573c; --switch-off: #0f3d28; --toast-bg: rgba(3, 16, 10, .96); --overlay: rgba(0, 8, 4, .6);
+  --font-h: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif; --panel-r: 12px;
+}
+
+/* ---------- janela de visuais ---------- */
+.mini.art-mini { background-size: cover !important; background-position: 30% 30% !important; box-shadow: inset 0 0 0 1px #fff2; }
+.mini.art-mini i { background: rgba(0, 0, 0, .55) !important; border: 1px solid var(--a); opacity: 1 !important; }
+.mini.art-mini i:first-child { background: rgba(0, 0, 0, .25) !important; border: 0; }
+.art-sec { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.art-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.art-head b { font-size: 13px; }
+.art-head small { color: var(--muted); font-size: 11.5px; }
+.art-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+#modalFields .art-row label { flex-direction: row; align-items: center; gap: 8px; }
+#modalFields .art-row select { height: 30px; }

@@ -1,5 +1,27 @@
 [
   {
+    "versao": "0.7.7",
+    "data": "2026-12-17",
+    "titulo": "Visuais com arte",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "4 visuais novos com arte de fundo: Noite Azul, Lua de Sangue, Kitsune e Floresta Élfica. A interface fica de vidro escuro com as cores e o brilho de cada arte."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "A personagem aparece centralizada na barra da esquerda e o cenário (castelo, templo, lua) aparece atrás da coluna da direita. Em Visual dá pra trocar pra arte inteira e deixar a arte mais escura."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.6",
     "data": "2026-12-17",
     "titulo": "Novo nome no modo espelho",

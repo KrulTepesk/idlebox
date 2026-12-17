@@ -244,6 +244,21 @@ const I18N_WORDS = [
   ['Marque pelo menos uma conta pra seguir a líder.', 'Mark at least one account to follow the leader.', 'Marca al menos una cuenta para seguir a la líder.'],
   ['Deixe pelo menos uma opção ligada (cliques, teclado ou rolagem).', 'Leave at least one option on (clicks, keyboard or scrolling).', 'Deja al menos una opción activada (clics, teclado o desplazamiento).'],
   ['Espelho desligado', 'Mirror off', 'Espejo apagado'],
+  ['Noite Azul', 'Blue Night', 'Noche Azul'],
+  ['Lua de Sangue', 'Blood Moon', 'Luna de Sangre'],
+  ['Floresta Élfica', 'Elven Forest', 'Bosque Élfico'],
+  ['Arte: lua cheia, castelo e borboletas', 'Art: full moon, castle and butterflies', 'Arte: luna llena, castillo y mariposas'],
+  ['Arte: lua vermelha, templo e pétalas', 'Art: red moon, temple and petals', 'Arte: luna roja, templo y pétalos'],
+  ['Arte: pôr do sol, torii e cerejeiras', 'Art: sunset, torii and cherry trees', 'Arte: atardecer, torii y cerezos'],
+  ['Arte: floresta, castelo e vaga-lumes', 'Art: forest, castle and fireflies', 'Arte: bosque, castillo y luciérnagas'],
+  ['Visuais com arte', 'Looks with art', 'Apariencias con arte'],
+  ['Noite Azul, Lua de Sangue, Kitsune e Floresta Élfica', 'Blue Night, Blood Moon, Kitsune and Elven Forest', 'Noche Azul, Luna de Sangre, Kitsune y Bosque Élfico'],
+  ['Mostrar', 'Show', 'Mostrar'],
+  ['Personagem na barra lateral', 'Character in the sidebar', 'Personaje en la barra lateral'],
+  ['Arte inteira', 'Whole art', 'Arte completa'],
+  ['Brilho da arte', 'Art brightness', 'Brillo del arte'],
+  ['Mais escura', 'Darker', 'Más oscura'],
+  ['Bem escura', 'Very dark', 'Muy oscura'],
 ];
 
 const I18N_RULES = {
