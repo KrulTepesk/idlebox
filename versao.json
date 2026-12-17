@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.0",
-  "novidades": "Grupos, cronômetros, metas e barra mínima: Grupos de contas (Principais, Alts…) com cor: filtre a barra e a grade por grupo e ligue/desligue o grupo inteiro. Clique de novo no grupo pra ver as opções. Ações em grupo: Ctrl+clique em várias contas e ligue, desligue, recarregue, silencie, otimize ou mude de grupo todas de uma vez. Cronômetros no topo (\"Baú em 4h\", \"Evento às 18:00\"), com aviso quando acabam e opção de repetir sozinho. Notas por conta, com lembrete em dia e hora marcados. Recarregar a cada X minutos, direto em cada conta (mais leve que reiniciar). Metas e previsão: no ícone de bandeira de um dado do jogo, defina uma meta (ex.: 1M) e veja \"às 23:40\" ou \"em 3 dias\". Avisa quando chegar. Resumo: comparar quanto cada conta ganha por hora (gráfico lado a lado) e calendário do mês com o tempo que cada conta ficou ligada. Barra mínima: uma faixa fininha sempre por cima de tudo com o status das contas e o ganho por hora. Clique numa conta pra abrir ela; arraste pela pontinha. Escolha as teclas dos atalhos globais (Configurações > Escolher as teclas dos atalhos). Dica: Ctrl+Shift não atrapalha o AltGr do teclado ABNT2. No Android nada mudou nesta versão; essas novidades chegam depois.",
+  "versao": "0.7.1",
+  "novidades": "Correção: contas por cima do app: Ao ligar a barra mínima, as contas apareciam por cima das janelas do IdleBox (Configurações, Visual etc.). Agora o app confere a posição das contas ao abrir/fechar janelas e a cada poucos segundos, e corrige sozinho. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.0/IdleBox.exe",
-    "sha256": "1604426113f330bfc4f7fc93452a81d80af4b9dc7c0d3ba9041f55c1482ea848",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.1/IdleBox.exe",
+    "sha256": "4638af0b51bccb6696569e9bdc85e88d4192ba43c8142824d3ffa6c9bdd1a329",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.0/IdleBox-Instalador.exe",
-      "sha256": "0e30e28e4424d8bd78db1a3d1794ffb55ddca076f4b6af23d41c4572cf36984d"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.1/IdleBox-Instalador.exe",
+      "sha256": "beec492af5d61e92761289bdc44708b6485ba34fa90136a0a8fc6d14eb9ecaa2"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.0/IdleBox.apk",
-    "sha256": "108a206299f8f6f245481fbdda0206db3d99bddfd0ac91b88295ac13b7e17c87",
-    "versionCode": 700
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.1/IdleBox.apk",
+    "sha256": "62d70fb0ec8bf89917ef21f373eeb4dfddbfceefd1f99f6af3fe391d19ca8904",
+    "versionCode": 701
   }
 }
