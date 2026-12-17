@@ -6,6 +6,7 @@
 
 mod extras;
 mod mini;
+mod mirror;
 mod update;
 
 use std::{
@@ -964,7 +965,7 @@ fn main() {
             set_hotkeys, extras::vault_set, extras::vault_list, extras::vault_delete, extras::vault_fill,
             extras::pick_element, extras::export_config, extras::import_config, extras::diagnostics,
             extras::open_repo_url, extras::open_issue,
-            mini::mini_bar, mini::mini_resize, mini::mini_focus
+            mini::mini_bar, mini::mini_resize, mini::mini_focus, mirror::mirror_start, mirror::mirror_stop
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o IdleBox");

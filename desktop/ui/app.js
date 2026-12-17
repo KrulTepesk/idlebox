@@ -291,7 +291,7 @@ function buildPanel(id) {
   p.className = 'panel';
   p.dataset.id = id;
   p.innerHTML = `<div class="ph">
-      <span class="dot on"></span>${fav(g?.url, g?.name)}<span class="pname"></span><span class="badge mem">—</span><span class="grow"></span>
+      <span class="dot on"></span>${fav(g?.url, g?.name)}<span class="pname"></span><span class="mir"></span><span class="badge mem">—</span><span class="grow"></span>
       <div class="tools">
         <span class="wide-only">${TOOL('zoomOut', 'zoomOut', 'Diminuir zoom')}${TOOL('zoomIn', 'zoomIn', 'Aumentar zoom')}<span class="sep"></span></span>
         ${TOOL('reload', 'refresh', 'Recarregar (F5)')}${TOOL('mute', 'volume', 'Som')}
@@ -345,6 +345,7 @@ function updatePanelHead(id) {
   else if (r.w.downSince) { badge.className = 'badge high'; badge.textContent = 'recuperando…'; }
   else { badge.className = 'badge mem ' + memLevel(a, r.mem); badge.textContent = r.mem ? fmtMB(r.mem) : '—'; }
   p.classList.toggle('sel', selectedId === id);
+  if (typeof mirrorTag === 'function') mirrorTag(p, id);
 }
 
 function setZoom(id, z) {
@@ -594,6 +595,7 @@ function renderCrumb() {
   } else {
     el.innerHTML = `<span>Todas as contas</span><span class="sub">${on} de ${total} ligadas</span>`;
   }
+  if (typeof mirrorPill === 'function') mirrorPill(el);
 }
 
 async function addGame() {

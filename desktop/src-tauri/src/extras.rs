@@ -14,7 +14,7 @@ use crate::sleep_ms;
 
 /// Roda `f` no webview da conta (na grade ou em janela destacada).
 #[cfg_attr(not(windows), allow(dead_code))]
-fn with_account_webview<F>(app: &AppHandle, id: &str, f: F) -> bool
+pub(crate) fn with_account_webview<F>(app: &AppHandle, id: &str, f: F) -> bool
 where
     F: FnOnce(tauri::webview::PlatformWebview) + Send + 'static,
 {
@@ -28,7 +28,7 @@ where
 }
 
 /// Roda um JS na página da conta e devolve o resultado (texto), ou None se não respondeu.
-async fn eval_get(app: &AppHandle, id: &str, js: String, timeout_ms: u64) -> Option<String> {
+pub(crate) async fn eval_get(app: &AppHandle, id: &str, js: String, timeout_ms: u64) -> Option<String> {
     let (tx, rx) = std::sync::mpsc::channel::<String>();
     let cb = move |res: String| {
         let _ = tx.send(res);

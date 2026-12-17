@@ -1,5 +1,32 @@
 [
   {
+    "versao": "0.7.5",
+    "data": "2026-12-17",
+    "titulo": "Modo espelho",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Modo espelho: escolha uma conta mãe e marque as contas que vão seguir. Os cliques, o arrastar, a rolagem e o teclado que você faz na mãe são repetidos nas outras na hora."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Selos MÃE e ESPELHO no topo de cada conta e um aviso no alto da tela com o botão Parar. Dá pra trocar as contas sem desligar."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Se as contas tiverem tamanhos diferentes, o clique vai pro ponto proporcional. Senha digitada na mãe nunca é repetida. Se a mãe for desligada, o espelho para sozinho."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.4",
     "data": "2026-12-16",
     "titulo": "15 visuais novos",
