@@ -1,5 +1,27 @@
 [
   {
+    "versao": "0.7.10",
+    "data": "2026-12-17",
+    "titulo": "Tela preta depois de minimizado",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "Além da tela branca, a placa de vídeo também podia deixar a tela do jogo preta: o navegador devolvia o desenho, mas o jogo não redesenhava. Agora o IdleBox percebe quando a placa de vídeo apagou a tela do jogo (branca ou preta) e recarrega a conta sozinho."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Ao voltar pro IdleBox depois de minimizado, ele confere as contas na hora, sem esperar a próxima verificação."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.9",
     "data": "2026-12-17",
     "titulo": "Tela branca depois de minimizado",

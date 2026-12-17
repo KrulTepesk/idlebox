@@ -246,17 +246,19 @@ async function watch(id) {
     return;
   }
   w.offline = false;
-  // tela branca: a placa de vídeo perdeu o desenho do jogo (depois de muito tempo minimizado,
-  // o PC dormir ou o driver de vídeo reiniciar). O jogo segue rodando, mas não volta a desenhar
-  // sozinho; confirma na checagem seguinte e recarrega (na 3ª vez, reabre num processo novo).
-  if (res.alive && res.gl_lost) {
+  // tela branca ou preta: a placa de vídeo perdeu o desenho do jogo (depois de muito tempo
+  // minimizado, o PC dormir ou o driver de vídeo reiniciar). O jogo segue rodando, mas não volta
+  // a desenhar: ou o desenho continua perdido (branco), ou o navegador devolve e o jogo não
+  // redesenha (preto). Confirma na checagem seguinte e recarrega (na 3ª vez, processo novo).
+  const glEv = res.gl_event || 0;
+  if (res.alive && (res.gl_lost || glEv > (w.glEvDone || 0))) {
     const now = Date.now();
     if (!w.glSince) { w.glSince = now; w.last -= (cfg.settings.watchSec || 30) * 700; return; }
     if (now - (w.glFix || 0) < 90000) return; // acabou de recarregar: dá tempo do jogo abrir
-    w.glFix = now; w.glSince = 0; w.glFixes = (w.glFixes || 0) + 1;
-    toast(`${a.name}: a tela do jogo ficou branca, recarreguei`, 'info');
-    if (w.glFixes % 3 === 0) await optimize(id, 'tela branca: reaberta num processo novo');
-    else { log(id, 'a tela do jogo ficou branca (a placa de vídeo perdeu o desenho): recarregada', 'auto'); invoke('reload', { id }); }
+    w.glFix = now; w.glSince = 0; w.glEvDone = glEv; w.glFixes = (w.glFixes || 0) + 1;
+    toast(`${a.name}: a placa de vídeo apagou a tela do jogo, recarreguei`, 'info');
+    if (w.glFixes % 3 === 0) await optimize(id, 'tela apagada pela placa de vídeo: reaberta num processo novo');
+    else { log(id, 'a placa de vídeo apagou a tela do jogo (ficou branca ou preta): recarregada', 'auto'); invoke('reload', { id }); }
     return;
   }
   w.glSince = 0;
@@ -1317,7 +1319,7 @@ async function openSettings() {
       { key: 'autostart', type: 'checkbox', label: 'Iniciar com o Windows', value: autostart, hint: 'Abre minimizado na bandeja e religa as contas' },
       { key: 'closeToTray', type: 'checkbox', label: 'Fechar no X manda pra bandeja', value: st.closeToTray, hint: 'As contas continuam rodando. Sair pelo ícone da bandeja.' },
       { type: 'section', label: 'Vigia de queda' },
-      { key: 'watch', type: 'checkbox', label: 'Recuperar contas travadas ou caídas', value: st.watch, hint: 'Recarrega e, se precisar, reabre a conta sozinho. Também quando a tela do jogo fica branca' },
+      { key: 'watch', type: 'checkbox', label: 'Recuperar contas travadas ou caídas', value: st.watch, hint: 'Recarrega e, se precisar, reabre a conta sozinho. Também quando a tela do jogo fica branca ou preta' },
       { key: 'watchSec', type: 'number', label: 'Verificar a cada (segundos)', value: st.watchSec, min: 10, max: 600 },
       { key: 'dropWords', type: 'textarea', label: 'Textos que indicam queda (todos os jogos)', value: st.dropWords, rows: 2 },
       { type: 'section', label: 'Alertas' },

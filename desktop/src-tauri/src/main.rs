@@ -36,20 +36,29 @@ const BASE_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenPro
 --disable-background-timer-throttling --disable-renderer-backgrounding \
 --disable-backgrounding-occluded-windows --disable-gpu-process-crash-limit";
 
-/// Vai em todas as páginas das contas (e iframes): anota os desenhos (canvas) do jogo pra
-/// saber se a placa de vídeo "perdeu" eles. Isso acontece depois de muito tempo minimizado,
-/// quando o PC dorme ou o driver de vídeo reinicia: a tela do jogo fica branca, mas ele
-/// continua rodando. O vigia vê isso no probe (`gl_lost`) e recarrega a conta.
-const GL_JS: &str = r#"(function(){if(window.__ibxGL)return;window.__ibxGL=1;var L=[],fr={};
+/// Vai em todas as páginas das contas (e iframes): vigia o desenho (canvas) do jogo.
+/// Depois de muito tempo minimizado, quando o PC dorme ou o driver de vídeo reinicia, a placa de
+/// vídeo "perde" o desenho: a tela do jogo fica branca (desenho perdido) ou preta (o navegador
+/// devolve o desenho, mas o jogo não redesenha), e o jogo continua rodando por trás.
+/// O probe lê `__ibxLost()` (perdido agora) e `__ibxLostEv()` (hora da última perda que o
+/// próprio jogo não pediu) e o vigia recarrega a conta.
+const GL_JS: &str = r#"(function(){if(window.__ibxGL)return;window.__ibxGL=1;var L=[],fr={},ev=0,intent=0;
 try{var P=HTMLCanvasElement.prototype,g=P.getContext;P.getContext=function(){var c=g.apply(this,arguments);
 try{if(c&&this.__ibxC!==c){this.__ibxC=c;L.push(new WeakRef(c));}}catch(e){}return c;};}catch(e){}
+[window.WebGLRenderingContext,window.WebGL2RenderingContext].forEach(function(K){try{var ge=K.prototype.getExtension;
+K.prototype.getExtension=function(n){var x=ge.apply(this,arguments);try{if(x&&String(n).toLowerCase()==='webgl_lose_context'&&!x.__ibxP){x.__ibxP=1;
+var ctx=this,lc=x.loseContext,rc=x.restoreContext;x.loseContext=function(){intent=Date.now();ctx.__ibxI=1;return lc.apply(this,arguments);};
+x.restoreContext=function(){ctx.__ibxI=0;return rc.apply(this,arguments);};}}catch(e){}return x;};}catch(e){}});
+function onLost(e){var t=e.target;if(Date.now()-intent<3000)return;if(t&&t.isConnected===false)return;ev=Date.now();}
+addEventListener('webglcontextlost',onLost,true);addEventListener('contextlost',onLost,true);
 function lost(){for(var i=L.length-1;i>=0;i--){var c=L[i].deref();if(!c){L.splice(i,1);continue;}var v=c.canvas;
 if(!v||!v.isConnected||!v.width||!v.height||!v.getClientRects().length)continue;
-try{if(c.isContextLost&&c.isContextLost())return true;}catch(e){}}return false;}
+try{if(!c.__ibxI&&c.isContextLost&&c.isContextLost())return true;}catch(e){}}return false;}
 if(window.top===window){addEventListener('message',function(e){var d=e.data;
-if(d&&typeof d==='object'&&d.__ibxGL===1)fr[d.k]={l:!!d.l,t:Date.now()};},false);
-window.__ibxLost=function(){if(lost())return true;var n=Date.now();for(var k in fr)if(fr[k].l&&n-fr[k].t<15000)return true;return false;};}
-else{var k=Math.random().toString(36).slice(2);setInterval(function(){try{window.top.postMessage({__ibxGL:1,k:k,l:lost()},'*');}catch(e){}},5000);}})();"#;
+if(d&&typeof d==='object'&&d.__ibxGL===1)fr[d.k]={l:!!d.l,e:+d.e||0,t:Date.now()};},false);
+window.__ibxLost=function(){if(lost())return true;var n=Date.now();for(var k in fr)if(fr[k].l&&n-fr[k].t<15000)return true;return false;};
+window.__ibxLostEv=function(){var m=ev;for(var k in fr)if(fr[k].e>m)m=fr[k].e;return m;};}
+else{var k=Math.random().toString(36).slice(2);setInterval(function(){try{window.top.postMessage({__ibxGL:1,k:k,l:lost(),e:ev},'*');}catch(e){}},5000);}})();"#;
 
 /// Domínios de anúncio/rastreador bloqueados via DNS interno do Chromium.
 const AD_HOSTS: &[&str] = &[
@@ -623,6 +632,8 @@ struct Probe {
     login_form: bool,
     /// o desenho do jogo (canvas) foi perdido pela placa de vídeo: tela branca
     gl_lost: bool,
+    /// hora (ms, relógio da página) da última vez que a placa de vídeo perdeu o desenho; 0 = nunca
+    gl_event: f64,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -653,8 +664,8 @@ var g={trig_json},th=[];for(var j=0;j<g.length;j++){{if(t.indexOf(g[j])>=0)th.pu
 var fs={fields_json},fv={{}};for(var m=0;m<fs.length;m++){{try{{var e=document.querySelector(fs[m].sel);\
 if(e)fv[fs[m].name]=((e.innerText||e.textContent||'')+'').trim().slice(0,100);}}catch(x){{}}}}\
 var lf=[].slice.call(document.querySelectorAll('input[type=password]')).some(function(e){{return e.offsetParent!==null&&!e.value}});\
-var gl=false;try{{gl=!!(window.__ibxLost&&window.__ibxLost());}}catch(x){{}}\
-return JSON.stringify({{u:location.href,t:document.title,o:navigator.onLine,h:h,g:th,f:fv,l:lf,c:gl}});}}\
+var gl=false,ge=0;try{{gl=!!(window.__ibxLost&&window.__ibxLost());ge=(window.__ibxLostEv&&window.__ibxLostEv())||0;}}catch(x){{}}\
+return JSON.stringify({{u:location.href,t:document.title,o:navigator.onLine,h:h,g:th,f:fv,l:lf,c:gl,e:ge}});}}\
 catch(e){{return JSON.stringify({{u:'',t:'',o:true,h:null,g:[],f:{{}},l:false}});}}}})()"
     );
     let (tx, rx) = std::sync::mpsc::channel::<String>();
@@ -682,6 +693,7 @@ catch(e){{return JSON.stringify({{u:'',t:'',o:true,h:null,g:[],f:{{}},l:false}})
             .unwrap_or_default(),
         login_form: v["l"].as_bool().unwrap_or(false),
         gl_lost: v["c"].as_bool().unwrap_or(false),
+        gl_event: v["e"].as_f64().unwrap_or(0.0),
     })
 }
 

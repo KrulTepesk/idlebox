@@ -634,8 +634,17 @@ listen('focus-account', ({ payload: id }) => {
 });
 
 // janela voltou da bandeja / ganhou foco: confere as posições das contas
-window.addEventListener('focus', () => scheduleLayout(true));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleLayout(true); });
+// voltou pro app (estava minimizado ou em outra janela): reaplica a grade e confere as contas já,
+// sem esperar a próxima checagem (pega rápido a tela apagada pela placa de vídeo)
+let lastBack = 0;
+function backToApp() {
+  scheduleLayout(true);
+  if (Date.now() - lastBack < 20000) return;
+  lastBack = Date.now();
+  for (const id of Object.keys(rt)) if (rt[id].running && rt[id].w && rt[id].w.last <= Date.now()) rt[id].w.last = 0;
+}
+window.addEventListener('focus', backToApp);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) backToApp(); });
 
 // ============================================================ chamado a cada medição
 function tickV07(now) {
