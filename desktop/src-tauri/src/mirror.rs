@@ -1,7 +1,7 @@
-//! Modo espelho: o que a pessoa faz na conta "mãe" (cliques, arrastar, rolagem, teclado) é repetido
-//! nas contas marcadas. A mãe guarda os eventos numa fila (JS) e o Rust lê a fila a cada ~40 ms e
+//! Modo espelho: o que a pessoa faz na conta "líder" (cliques, arrastar, rolagem, teclado) é repetido
+//! nas contas marcadas. A líder guarda os eventos numa fila (JS) e o Rust lê a fila a cada ~40 ms e
 //! reproduz nas outras com o protocolo do DevTools do WebView2, que gera entrada "de verdade"
-//! (o jogo não consegue diferenciar de um clique normal). Senha digitada na mãe nunca é repetida.
+//! (o jogo não consegue diferenciar de um clique normal). Senha digitada na líder nunca é repetida.
 
 use std::{
     collections::HashMap,
@@ -25,7 +25,7 @@ pub struct MirrorOpts {
     scroll: bool,
 }
 
-/// Instala a captura na mãe (só uma vez por página) e devolve a fila desde a última leitura.
+/// Instala a captura na líder (só uma vez por página) e devolve a fila desde a última leitura.
 const POLL_JS: &str = r#"(function(){var w=window;if(!w.__ibxM){w.__ibxM={q:[],down:false,btn:0};var M=w.__ibxM;
 var mods=function(e){return (e.altKey?1:0)|(e.ctrlKey?2:0)|(e.metaKey?4:0)|(e.shiftKey?8:0)};
 var add=function(o){if(M.q.length<600)M.q.push(o)};
@@ -48,7 +48,7 @@ fn exists(app: &AppHandle, id: &str) -> bool {
     app.get_webview(&format!("acc-{id}")).is_some() || app.get_webview_window(&format!("win-{id}")).is_some()
 }
 
-/// Transforma um evento da mãe em chamadas do DevTools (método, parâmetros), já na escala da conta.
+/// Transforma um evento da líder em chamadas do DevTools (método, parâmetros), já na escala da conta.
 fn to_cdp(ev: &Value, sx: f64, sy: f64, o: MirrorOpts) -> Vec<(&'static str, String)> {
     let t = ev["t"].as_str().unwrap_or("");
     let x = ev["x"].as_f64().unwrap_or(0.0) * sx;
@@ -128,14 +128,14 @@ unsafe fn send_platform(pw: tauri::webview::PlatformWebview, calls: Vec<(&'stati
 
 /// Liga o espelho (ou troca as contas, se já estava ligado).
 #[tauri::command]
-pub async fn mirror_start(app: AppHandle, mother: String, followers: Vec<String>, opts: MirrorOpts) -> Result<(), String> {
-    crate::check_id(&mother)?;
-    let followers: Vec<String> = followers.into_iter().filter(|f| *f != mother && crate::check_id(f).is_ok()).collect();
+pub async fn mirror_start(app: AppHandle, leader: String, followers: Vec<String>, opts: MirrorOpts) -> Result<(), String> {
+    crate::check_id(&leader)?;
+    let followers: Vec<String> = followers.into_iter().filter(|f| *f != leader && crate::check_id(f).is_ok()).collect();
     if followers.is_empty() {
-        return Err("escolha pelo menos uma conta pra seguir a mãe".into());
+        return Err("escolha pelo menos uma conta pra seguir a líder".into());
     }
-    if !exists(&app, &mother) {
-        return Err("a conta mãe não está aberta".into());
+    if !exists(&app, &leader) {
+        return Err("a conta líder não está aberta".into());
     }
     let gen = GEN.fetch_add(1, Ordering::SeqCst) + 1;
     tauri::async_runtime::spawn(async move {
@@ -146,17 +146,17 @@ pub async fn mirror_start(app: AppHandle, mother: String, followers: Vec<String>
                 break;
             }
             crate::sleep_ms(40).await;
-            if !exists(&app, &mother) {
+            if !exists(&app, &leader) {
                 misses += 1;
                 if misses > 25 {
-                    // mãe fechada há ~1 s (não é só recarregando): desliga
-                    let _ = app.emit("mirror-stopped", "a conta mãe foi fechada");
+                    // líder fechada há ~1 s (não é só recarregando): desliga
+                    let _ = app.emit("mirror-stopped", "a conta líder foi fechada");
                     break;
                 }
                 continue;
             }
             misses = 0;
-            let Some(raw) = eval_get(&app, &mother, POLL_JS.to_string(), 1500).await else { continue };
+            let Some(raw) = eval_get(&app, &leader, POLL_JS.to_string(), 1500).await else { continue };
             let Ok(batch) = serde_json::from_str::<Value>(&raw) else { continue };
             let Some(events) = batch["e"].as_array().filter(|e| !e.is_empty()) else { continue };
             let (mw, mh) = (batch["w"].as_f64().unwrap_or(1.0).max(1.0), batch["h"].as_f64().unwrap_or(1.0).max(1.0));
@@ -182,8 +182,8 @@ pub async fn mirror_start(app: AppHandle, mother: String, followers: Vec<String>
                 send(&app, f, calls);
             }
         }
-        // tira a captura da mãe
-        let _ = eval_get(&app, &mother, OFF_JS.to_string(), 1000).await;
+        // tira a captura da líder
+        let _ = eval_get(&app, &leader, OFF_JS.to_string(), 1000).await;
     });
     Ok(())
 }

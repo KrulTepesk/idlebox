@@ -1,22 +1,22 @@
 'use strict';
-// Modo espelho: você joga na conta "mãe" e os cliques, o teclado e a rolagem são repetidos nas
+// Modo espelho: você joga na conta "líder" e os cliques, o teclado e a rolagem são repetidos nas
 // contas que você marcar. Quem faz o trabalho pesado é o Rust (mirror.rs); aqui é só a escolha,
 // os selos nos painéis e o aviso no topo.
 
-const mirror = { on: false, mother: null, followers: [], opts: { clicks: true, keys: true, scroll: true } };
+const mirror = { on: false, leader: null, followers: [], opts: { clicks: true, keys: true, scroll: true } };
 
 function mirrorTag(p, id) {
   const el = p.querySelector('.mir');
   if (!el) return;
-  const mom = mirror.on && mirror.mother === id, fol = mirror.on && mirror.followers.includes(id);
-  el.className = 'mir' + (mom ? ' mom' : fol ? ' fol' : '');
-  el.textContent = mom ? 'MÃE' : fol ? 'ESPELHO' : '';
-  el.title = mom ? 'O que você faz aqui é repetido nas contas marcadas' : fol ? 'Essa conta está repetindo a conta mãe' : '';
+  const lead = mirror.on && mirror.leader === id, fol = mirror.on && mirror.followers.includes(id);
+  el.className = 'mir' + (lead ? ' lead' : fol ? ' fol' : '');
+  el.textContent = lead ? 'LÍDER' : fol ? 'ESPELHO' : '';
+  el.title = lead ? 'O que você faz aqui é repetido nas contas marcadas' : fol ? 'Essa conta está repetindo a conta líder' : '';
 }
 
 function mirrorPill(el) {
   if (!mirror.on) return;
-  const m = acc(mirror.mother);
+  const m = acc(mirror.leader);
   const pill = document.createElement('span');
   pill.className = 'mir-pill';
   pill.innerHTML = `${ic('mirror')}<span>Espelho: ${esc(m?.name || '?')} → ${mirror.followers.length} conta(s)</span>
@@ -38,13 +38,13 @@ function applyMirrorUI() {
 
 async function openMirror() {
   const on = cfg.accounts.filter((a) => R(a.id).running);
-  if (on.length < 2) return alertBox('Ligue pelo menos duas contas: uma vai ser a mãe e as outras vão repetir o que você faz nela.');
+  if (on.length < 2) return alertBox('Ligue pelo menos duas contas: uma vai ser a líder e as outras vão repetir o que você faz nela.');
 
   if (!cfg.settings.mirrorWarned) {
     const ok = await ask({
       title: 'Antes de usar o modo espelho',
       text: 'Alguns jogos proíbem controlar várias contas ao mesmo tempo (multibox ou repetir comandos) e podem banir quem faz isso. '
-        + 'Confira as regras do jogo antes. O IdleBox só repete o que você faz na conta mãe; ele não joga sozinho.',
+        + 'Confira as regras do jogo antes. O IdleBox só repete o que você faz na conta líder; ele não joga sozinho.',
       okLabel: 'Entendi',
     });
     if (!ok) return;
@@ -54,10 +54,10 @@ async function openMirror() {
 
   const last = cfg.mirror || {};
   const isOn = (id) => on.some((a) => a.id === id);
-  const mother = mirror.on ? mirror.mother : isOn(selectedId) ? selectedId : isOn(last.mother) ? last.mother : on[0].id;
-  const momGame = acc(mother)?.gameId;
+  const leader = mirror.on ? mirror.leader : isOn(selectedId) ? selectedId : isOn(last.leader) ? last.leader : on[0].id;
+  const leadGame = acc(leader)?.gameId;
   const saved = (mirror.on ? mirror.followers : last.followers || []).filter(isOn);
-  const follows = (id) => id !== mother && (saved.length ? saved.includes(id) : acc(id).gameId === momGame);
+  const follows = (id) => id !== leader && (saved.length ? saved.includes(id) : acc(id).gameId === leadGame);
   const opts = mirror.on ? mirror.opts : { ...mirror.opts, ...(last.opts || {}) };
 
   let form = null;
@@ -65,17 +65,17 @@ async function openMirror() {
     const g = game(a.gameId);
     return `<div class="mir-row" data-id="${a.id}">
       ${fav(g?.url, g?.name)}<span class="mir-name">${esc(a.name)}<small>${esc(g?.name || '')}</small></span>
-      <label class="mir-opt" title="Conta onde você joga"><input type="radio" name="mirMom" value="${a.id}" ${a.id === mother ? 'checked' : ''}>Mãe</label>
-      <label class="mir-opt" title="Repete o que você faz na mãe"><input type="checkbox" name="mirFol" value="${a.id}" ${follows(a.id) ? 'checked' : ''}>Segue</label>
+      <label class="mir-opt" title="Conta onde você joga"><input type="radio" name="mirLead" value="${a.id}" ${a.id === leader ? 'checked' : ''}>Líder</label>
+      <label class="mir-opt" title="Repete o que você faz na líder"><input type="checkbox" name="mirFol" value="${a.id}" ${follows(a.id) ? 'checked' : ''}>Segue</label>
     </div>`;
   }).join('');
 
   const res = await ask({
     title: 'Modo espelho',
     wide: true,
-    html: `<div class="txt">Escolha a conta <b>mãe</b> (onde você joga) e marque as contas que vão <b>seguir</b>. Tudo o que você fizer na mãe acontece nelas também.</div>
+    html: `<div class="txt">Escolha a conta <b>líder</b> (onde você joga) e marque as contas que vão <b>seguir</b>. Tudo o que você fizer na líder acontece nelas também.</div>
       <div class="mir-list">${rows}</div>
-      <small class="hint">Funciona melhor com as contas na mesma tela do jogo e com painéis do mesmo tamanho. Se o tamanho for diferente, o clique vai pro ponto proporcional. Senha digitada na mãe nunca é repetida.</small>`,
+      <small class="hint">Funciona melhor com as contas na mesma tela do jogo e com painéis do mesmo tamanho. Se o tamanho for diferente, o clique vai pro ponto proporcional. Senha digitada na líder nunca é repetida.</small>`,
     fields: [
       { key: 'clicks', type: 'checkbox', label: 'Cliques e arrastar', value: opts.clicks },
       { key: 'keys', type: 'checkbox', label: 'Teclado', value: opts.keys },
@@ -84,14 +84,14 @@ async function openMirror() {
     onMount: (f) => {
       form = f;
       const sync = () => {
-        const m = f.querySelector('[name=mirMom]:checked')?.value;
+        const m = f.querySelector('[name=mirLead]:checked')?.value;
         f.querySelectorAll('[name=mirFol]').forEach((c) => {
           c.disabled = c.value === m;
           if (c.value === m) c.checked = false;
-          c.closest('.mir-row').classList.toggle('is-mom', c.value === m);
+          c.closest('.mir-row').classList.toggle('is-lead', c.value === m);
         });
       };
-      f.querySelectorAll('[name=mirMom]').forEach((r) => (r.onchange = sync));
+      f.querySelectorAll('[name=mirLead]').forEach((r) => (r.onchange = sync));
       sync();
     },
     danger: mirror.on ? 'Parar espelho' : null,
@@ -100,27 +100,27 @@ async function openMirror() {
   if (!res) return;
   if (res.__danger) return stopMirror();
 
-  const mom = form.querySelector('[name=mirMom]:checked')?.value;
-  const fols = [...form.querySelectorAll('[name=mirFol]:checked')].map((c) => c.value).filter((id) => id !== mom);
+  const lead = form.querySelector('[name=mirLead]:checked')?.value;
+  const fols = [...form.querySelectorAll('[name=mirFol]:checked')].map((c) => c.value).filter((id) => id !== lead);
   const o = { clicks: !!res.clicks, keys: !!res.keys, scroll: !!res.scroll };
-  if (!mom) return alertBox('Escolha qual conta vai ser a mãe.');
-  if (!fols.length) return alertBox('Marque pelo menos uma conta pra seguir a mãe.');
+  if (!lead) return alertBox('Escolha qual conta vai ser a líder.');
+  if (!fols.length) return alertBox('Marque pelo menos uma conta pra seguir a líder.');
   if (!o.clicks && !o.keys && !o.scroll) return alertBox('Deixe pelo menos uma opção ligada (cliques, teclado ou rolagem).');
-  cfg.mirror = { mother: mom, followers: fols, opts: o };
+  cfg.mirror = { leader: lead, followers: fols, opts: o };
   save();
-  startMirror(mom, fols, o);
+  startMirror(lead, fols, o);
 }
 
-async function startMirror(mother, followers, opts) {
+async function startMirror(leader, followers, opts) {
   try {
-    await invoke('mirror_start', { mother, followers, opts });
+    await invoke('mirror_start', { leader, followers, opts });
   } catch (e) {
     return alertBox('Não deu pra ligar o espelho: ' + e);
   }
   const was = mirror.on;
-  Object.assign(mirror, { on: true, mother, followers: [...followers], opts });
+  Object.assign(mirror, { on: true, leader, followers: [...followers], opts });
   applyMirrorUI();
-  if (!was) toast(`Espelho ligado: ${acc(mother)?.name} → ${followers.length} conta(s)`);
+  if (!was) toast(`Espelho ligado: ${acc(leader)?.name} → ${followers.length} conta(s)`);
 }
 
 function stopMirror(reason) {
@@ -131,14 +131,14 @@ function stopMirror(reason) {
   toast(reason ? `Espelho desligado: ${reason}` : 'Espelho desligado', reason ? 'info' : 'ok');
 }
 
-// conta desligada no meio do caminho: tira do espelho (ou desliga, se foi a mãe)
+// conta desligada no meio do caminho: tira do espelho (ou desliga, se foi a líder)
 setInterval(() => {
   if (!mirror.on) return;
-  if (!acc(mirror.mother) || !R(mirror.mother).running) return stopMirror('a conta mãe foi desligada');
+  if (!acc(mirror.leader) || !R(mirror.leader).running) return stopMirror('a conta líder foi desligada');
   const still = mirror.followers.filter((id) => acc(id) && R(id).running);
   if (still.length === mirror.followers.length) return;
   if (!still.length) return stopMirror('nenhuma conta seguindo');
-  startMirror(mirror.mother, still, mirror.opts);
+  startMirror(mirror.leader, still, mirror.opts);
 }, 1000);
 
 listen('mirror-stopped', (e) => {

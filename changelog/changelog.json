@@ -1,5 +1,22 @@
 [
   {
+    "versao": "0.7.6",
+    "data": "2026-12-17",
+    "titulo": "Novo nome no modo espelho",
+    "itens": [
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "No modo espelho, a conta onde você joga agora se chama líder (selo LÍDER). As contas que repetem continuam com o selo ESPELHO."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.5",
     "data": "2026-12-17",
     "titulo": "Modo espelho",
@@ -7,17 +24,17 @@
       {
         "tipo": "novo",
         "onde": "pc",
-        "texto": "Modo espelho: escolha uma conta mãe e marque as contas que vão seguir. Os cliques, o arrastar, a rolagem e o teclado que você faz na mãe são repetidos nas outras na hora."
+        "texto": "Modo espelho: escolha uma conta líder e marque as contas que vão seguir. Os cliques, o arrastar, a rolagem e o teclado que você faz na líder são repetidos nas outras na hora."
       },
       {
         "tipo": "novo",
         "onde": "pc",
-        "texto": "Selos MÃE e ESPELHO no topo de cada conta e um aviso no alto da tela com o botão Parar. Dá pra trocar as contas sem desligar."
+        "texto": "Selos LÍDER e ESPELHO no topo de cada conta e um aviso no alto da tela com o botão Parar. Dá pra trocar as contas sem desligar."
       },
       {
         "tipo": "melhoria",
         "onde": "pc",
-        "texto": "Se as contas tiverem tamanhos diferentes, o clique vai pro ponto proporcional. Senha digitada na mãe nunca é repetida. Se a mãe for desligada, o espelho para sozinho."
+        "texto": "Se as contas tiverem tamanhos diferentes, o clique vai pro ponto proporcional. Senha digitada na líder nunca é repetida. Se a líder for desligada, o espelho para sozinho."
       },
       {
         "tipo": "melhoria",

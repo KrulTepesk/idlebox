@@ -557,7 +557,7 @@ html.light .remind input { color-scheme: light; }
 /* ---------- 0.7.5: modo espelho ---------- */
 .ph .mir:empty { display: none; }
 .ph .mir { flex: none; font-size: 9.5px; font-weight: 750; letter-spacing: .06em; padding: 2px 6px; border-radius: 5px; margin-left: 6px; }
-.ph .mir.mom { background: var(--accent); color: var(--bg); }
+.ph .mir.lead { background: var(--accent); color: var(--bg); }
 .ph .mir.fol { border: 1px dashed var(--accent); color: var(--accent); }
 .mir-pill { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 0 4px 0 10px; height: 30px; border-radius: 9px;
   border: 1px solid var(--accent); color: var(--text); font-size: 12px; white-space: nowrap; }
@@ -565,7 +565,7 @@ html.light .remind input { color-scheme: light; }
 .mir-pill .btn.sm { height: 22px; padding: 0 8px; }
 .mir-list { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 8px; max-height: 46vh; overflow: auto; }
 .mir-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface-2); }
-.mir-row.is-mom { border-color: var(--accent); }
+.mir-row.is-lead { border-color: var(--accent); }
 .mir-row img, .mir-row .fav { width: 18px; height: 18px; flex: none; }
 .mir-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 600; }
 .mir-name small { font-weight: 400; color: var(--muted); font-size: 11px; }
