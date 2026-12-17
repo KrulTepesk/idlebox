@@ -488,8 +488,10 @@ function renderSummary() {
 
 // Os jogos são janelas nativas do WebView2 por cima da interface:
 // o Rust posiciona cada uma em cima da célula certa. Só manda quando algo mudou.
-let layoutRaf = 0, lastLayout = '';
-function scheduleLayout() {
+let layoutRaf = 0, lastLayout = '', layoutForce = false, lastForce = 0;
+/** force: reaplica a posição de todas as contas, mesmo sem mudança (corrige conta que o Windows mostrou sozinho). */
+function scheduleLayout(force = false) {
+  if (force === true) layoutForce = true;
   cancelAnimationFrame(layoutRaf);
   layoutRaf = requestAnimationFrame(() => {
     const rects = [];
@@ -502,9 +504,12 @@ function scheduleLayout() {
     }
     const eco = !!cfg?.settings.eco;
     const key = JSON.stringify([rects, eco, Object.keys(rt).filter((k) => rt[k].running && !rt[k].state)]);
-    if (key === lastLayout) return;
+    const force = layoutForce;
+    if (key === lastLayout && !force) return;
     lastLayout = key;
-    invoke('layout', { rects, eco });
+    layoutForce = false;
+    if (force) lastForce = Date.now();
+    invoke('layout', { rects, eco, force });
   });
 }
 new ResizeObserver(scheduleLayout).observe(grid);
@@ -936,6 +941,7 @@ async function tick() {
       totals = { mem: 0, cpu: 0 };
     }
     tickV07(now);
+    if (now - lastForce > 8000) scheduleLayout(true);
     updateLive();
   } catch { /* ignora uma medição perdida */ }
   setTimeout(tick, document.hidden ? 5000 : 2000);
@@ -958,7 +964,7 @@ function ask({ title, fields = [], html = '', onMount, danger, okLabel = 'Salvar
     const close = (v) => {
       m.classList.add('hidden');
       modalOpen = false;
-      scheduleLayout();
+      scheduleLayout(true);
       document.removeEventListener('keydown', onKey);
       resolve(v);
     };
@@ -978,7 +984,7 @@ function ask({ title, fields = [], html = '', onMount, danger, okLabel = 'Salvar
     dBtn.onclick = () => close({ __danger: true });
     // os jogos ficam por cima da interface: some com eles enquanto o modal está aberto
     modalOpen = true;
-    scheduleLayout();
+    scheduleLayout(true);
     m.classList.remove('hidden');
     const first = fields.find((fl) => !fl.type || fl.type === 'text');
     setTimeout(() => (first ? f.elements[first.key].focus() : f.querySelector('[type=submit]').focus()), 0);

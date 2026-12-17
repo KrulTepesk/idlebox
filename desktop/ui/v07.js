@@ -560,6 +560,8 @@ async function setMini(on, quiet = false) {
     miniOn = on;
     lastMiniPush = 0;
     if (on) setTimeout(pushMini, 600);
+    // abrir/fechar outra janela faz o Windows mostrar as contas escondidas: reaplica as posições
+    for (const ms of [80, 400, 1200]) setTimeout(() => scheduleLayout(true), ms);
     if (!quiet) toast(on ? 'Barra mínima ligada (arraste pela pontinha)' : 'Barra mínima desligada');
   } catch (e) { toast('Não abriu a barra: ' + e, 'err'); }
   applyMiniUI();
@@ -614,6 +616,7 @@ listen('mini-moved', ({ payload }) => {
   save();
 });
 listen('mini-closed', () => {
+  for (const ms of [80, 400]) setTimeout(() => scheduleLayout(true), ms);
   if (!cfg || !miniOn) return;
   miniOn = false;
   cfg.settings.mini = false;
@@ -629,6 +632,10 @@ listen('focus-account', ({ payload: id }) => {
   else if (r.detached) invoke('close_detached', { id }).catch(() => {});
   else setFocus(id);
 });
+
+// janela voltou da bandeja / ganhou foco: confere as posições das contas
+window.addEventListener('focus', () => scheduleLayout(true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleLayout(true); });
 
 // ============================================================ chamado a cada medição
 function tickV07(now) {

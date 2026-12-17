@@ -397,7 +397,10 @@ async fn close_account(app: AppHandle, state: tauri::State<'_, AppState>, id: St
 /// Contas fora da grade: no modo econômico param de desenhar (o jogo continua rodando)
 /// e sempre ficam em memória baixa.
 #[tauri::command]
-fn layout(app: AppHandle, state: tauri::State<'_, AppState>, rects: Vec<Rect>, eco: bool) {
+fn layout(app: AppHandle, state: tauri::State<'_, AppState>, rects: Vec<Rect>, eco: bool, force: Option<bool>) {
+    // force: reaplica tudo sem confiar no que foi feito antes (o Windows às vezes mostra as
+    // contas de novo sozinho, por exemplo quando abre outra janela do app)
+    let force = force.unwrap_or(false);
     let map: HashMap<String, &Rect> = rects.iter().map(|r| (acc_label(&r.id), r)).collect();
     let mut views = state.views.lock().unwrap();
     for (label, wv) in app.webviews() {
@@ -412,7 +415,7 @@ fn layout(app: AppHandle, state: tauri::State<'_, AppState>, rects: Vec<Rect>, e
             },
             None => ViewState { visible: false, low_mem: true, rect: (OFFSCREEN as i32, OFFSCREEN as i32, 0, 0) },
         };
-        let prev = views.get(&label).copied();
+        let prev = if force { None } else { views.get(&label).copied() };
         if prev == Some(want) {
             continue;
         }

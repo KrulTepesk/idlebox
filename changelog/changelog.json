@@ -1,5 +1,22 @@
 [
   {
+    "versao": "0.7.1",
+    "data": "2026-12-16",
+    "titulo": "Correção: contas por cima do app",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "Ao ligar a barra mínima, as contas apareciam por cima das janelas do IdleBox (Configurações, Visual etc.). Agora o app confere a posição das contas ao abrir/fechar janelas e a cada poucos segundos, e corrige sozinho."
+      },
+      {
+        "tipo": "aviso",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.0",
     "data": "2026-12-16",
     "titulo": "Grupos, cronômetros, metas e barra mínima",
