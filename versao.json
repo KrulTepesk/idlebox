@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.7",
-  "novidades": "Visuais com arte: 4 visuais novos com arte de fundo: Noite Azul, Lua de Sangue, Kitsune e Floresta Élfica. A interface fica de vidro escuro com as cores e o brilho de cada arte. A personagem aparece centralizada na barra da esquerda e o cenário (castelo, templo, lua) aparece atrás da coluna da direita. Em Visual dá pra trocar pra arte inteira e deixar a arte mais escura. No Android nada mudou nesta versão.",
+  "versao": "0.7.8",
+  "novidades": "Visual Oni Pixel: Visual novo com arte em pixel: Oni Pixel (noite roxa, lua cheia, torii e cerejeiras), com detalhes em vermelho e cantos mais retos. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.7/IdleBox.exe",
-    "sha256": "d4997eb6fd5738b7d9f4ee60dc0120a2e23b1812ac75ebf8e09ae9da6a7636b3",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.8/IdleBox.exe",
+    "sha256": "dde1873fdfb52c77a1f66c402c0992a8864c12cc70ff369b7b5ce0c436858ae6",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.7/IdleBox-Instalador.exe",
-      "sha256": "39f3e849cfaa9a5e5c70ba6891845bfb048459d1f72abc9d2b842f95e8064d0a"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.8/IdleBox-Instalador.exe",
+      "sha256": "52f9077229b7ba934441b7da3691eb1f4e5698b32e9107078c65adda2774f3a5"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.7/IdleBox.apk",
-    "sha256": "752467a5fb57dcbf76d8a604f6e89c9c8506bedfe9677a998fff7410fb83998e",
-    "versionCode": 707
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.8/IdleBox.apk",
+    "sha256": "830fd0c7f658bde3752f30022cf2c04a5ab5db0115041dcf53910042e6abcf8e",
+    "versionCode": 708
   }
 }
