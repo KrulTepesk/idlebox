@@ -1,17 +1,17 @@
 {
-  "versao": "0.6.1",
-  "novidades": "Tudo da 0.6.0 agora no Android: Os 9 visuais do PC no celular (Neon é o padrão): Barra de comando, Claro, Taverna RPG, Terminal, Dock (contas embaixo), Cyberpunk, Pixel retrô e Bento (a conta escolhida fica grande). Troca na hora em Configurações > Visual, sem fechar as contas. Gatilhos de alerta: em Editar jogo, escreva textos como \"inventário cheio\". Quando aparecerem na tela, chega notificação e alerta no Discord/Telegram com print da conta. Dados do jogo: segure o dedo na conta > Acompanhar um número da tela, toque no número (ouro, XP…) e veja o valor, quanto sobe por hora e um gráfico. Aparece também no Resumo. Cofre de logins: usuário e senha guardados com criptografia do Android, preenchidos com um toque ou sozinhos quando o jogo deslogar. Janela flutuante: a conta fica numa janelinha por cima dos outros apps. Agendador, arranjos salvos, mover contas pra esquerda/direita, \"Meu jogo não funciona\", exportar/importar configurações (lê também o arquivo do PC) e interface em inglês e espanhol. Ícones redesenhados, sem emoji na interface, e os botões de liga/desliga seguem a cor do visual. Adicionar um jogo deixava a barra de contas sem rolar até a conta escolhida. No PC nada mudou nesta versão (é a mesma da 0.6.0).",
+  "versao": "0.7.0",
+  "novidades": "Grupos, cronômetros, metas e barra mínima: Grupos de contas (Principais, Alts…) com cor: filtre a barra e a grade por grupo e ligue/desligue o grupo inteiro. Clique de novo no grupo pra ver as opções. Ações em grupo: Ctrl+clique em várias contas e ligue, desligue, recarregue, silencie, otimize ou mude de grupo todas de uma vez. Cronômetros no topo (\"Baú em 4h\", \"Evento às 18:00\"), com aviso quando acabam e opção de repetir sozinho. Notas por conta, com lembrete em dia e hora marcados. Recarregar a cada X minutos, direto em cada conta (mais leve que reiniciar). Metas e previsão: no ícone de bandeira de um dado do jogo, defina uma meta (ex.: 1M) e veja \"às 23:40\" ou \"em 3 dias\". Avisa quando chegar. Resumo: comparar quanto cada conta ganha por hora (gráfico lado a lado) e calendário do mês com o tempo que cada conta ficou ligada. Barra mínima: uma faixa fininha sempre por cima de tudo com o status das contas e o ganho por hora. Clique numa conta pra abrir ela; arraste pela pontinha. Escolha as teclas dos atalhos globais (Configurações > Escolher as teclas dos atalhos). Dica: Ctrl+Shift não atrapalha o AltGr do teclado ABNT2. No Android nada mudou nesta versão; essas novidades chegam depois.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.1/IdleBox.exe",
-    "sha256": "d90876ffee9cd696ed5a8a622f459374c86432ddb2b1e724abd9c55fa306d334",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.0/IdleBox.exe",
+    "sha256": "1604426113f330bfc4f7fc93452a81d80af4b9dc7c0d3ba9041f55c1482ea848",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.1/IdleBox-Instalador.exe",
-      "sha256": "56fbb2eaf4c3482f4d23f2438752060cbbd89813b43e5fc44c7e85d040083963"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.0/IdleBox-Instalador.exe",
+      "sha256": "0e30e28e4424d8bd78db1a3d1794ffb55ddca076f4b6af23d41c4572cf36984d"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.6.1/IdleBox.apk",
-    "sha256": "d35fb098e1fe0f318ee1efe343c16dac02c6c3ba31832da333f23a97f52fa876",
-    "versionCode": 601
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.0/IdleBox.apk",
+    "sha256": "108a206299f8f6f245481fbdda0206db3d99bddfd0ac91b88295ac13b7e17c87",
+    "versionCode": 700
   }
 }
