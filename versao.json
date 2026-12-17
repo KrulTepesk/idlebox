@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.9",
-  "novidades": "Tela branca depois de minimizado: Depois de muito tempo minimizado (ou quando o PC dorme ou o driver de vídeo reinicia), a placa de vídeo podia perder o desenho do jogo e a conta ficava com a tela branca, mesmo rodando. Agora o IdleBox percebe isso e recarrega a conta sozinho; se acontecer de novo, reabre num processo novo. O navegador das contas não desiste mais da placa de vídeo depois de alguns erros dela, o que deixava os jogos sem conseguir desenhar até fechar o IdleBox. No Android nada mudou nesta versão.",
+  "versao": "0.7.10",
+  "novidades": "Tela preta depois de minimizado: Além da tela branca, a placa de vídeo também podia deixar a tela do jogo preta: o navegador devolvia o desenho, mas o jogo não redesenhava. Agora o IdleBox percebe quando a placa de vídeo apagou a tela do jogo (branca ou preta) e recarrega a conta sozinho. Ao voltar pro IdleBox depois de minimizado, ele confere as contas na hora, sem esperar a próxima verificação. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.9/IdleBox.exe",
-    "sha256": "8e42e9a04b3898355fc4cf157db9dab8aa22d1bdebf3b14c0324dcd93847c74c",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.10/IdleBox.exe",
+    "sha256": "55db7ef8cac8aa2fc5e31a1931397c9ff965be0dfce8df742a44eab710afb385",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.9/IdleBox-Instalador.exe",
-      "sha256": "6ed7aa58f16901d1a5bf471087b028a6f233e5bb89a7e49ec30cdb8da673c152"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.10/IdleBox-Instalador.exe",
+      "sha256": "e0271bb8f46bb6e8dbee9e76018d55f3b1d42668c3465d8450e603c21896fb3d"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.9/IdleBox.apk",
-    "sha256": "c94fce6c28792bc688c0764c18932dc992ba3eeb296d6d8a8e9aa653374ba163",
-    "versionCode": 709
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.10/IdleBox.apk",
+    "sha256": "d6e5b21aa0c0f39a1db97760ae10f595bbe8066b20279623e253b7b8e3b92389",
+    "versionCode": 710
   }
 }
