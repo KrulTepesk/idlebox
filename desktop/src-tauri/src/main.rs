@@ -824,6 +824,16 @@ fn set_hotkeys(app: AppHandle, on: bool, keys: Option<HotkeyCfg>) -> Vec<String>
     register_hotkeys(&app, &k)
 }
 
+/// Sai do app. Se em 3 s ele ainda não fechou (alguma coisa travada), encerra o processo à força;
+/// os processos do WebView2 (msedgewebview2.exe) fecham junto com ele.
+fn quit_now(app: &AppHandle) {
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_secs(3));
+        std::process::exit(0);
+    });
+    app.exit(0);
+}
+
 pub(crate) fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_window("main") {
         let _ = w.show();
@@ -847,7 +857,7 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
             "mute" => {
                 let _ = app.emit("tray-mute", ());
             }
-            "quit" => app.exit(0),
+            "quit" => quit_now(app),
             _ => {}
         })
         .on_tray_icon_event(|tray, ev| {

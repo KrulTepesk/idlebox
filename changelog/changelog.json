@@ -1,5 +1,22 @@
 [
   {
+    "versao": "0.7.3",
+    "data": "2026-12-16",
+    "titulo": "Sair sempre fecha o app",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "\"Sair\" na bandeja agora sempre fecha o IdleBox e todos os processos das contas, mesmo se alguma coisa tiver travado."
+      },
+      {
+        "tipo": "aviso",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.2",
     "data": "2026-12-16",
     "titulo": "Correção: barra mínima travava as contas",
