@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.5",
-  "novidades": "Modo espelho: Modo espelho: escolha uma conta mãe e marque as contas que vão seguir. Os cliques, o arrastar, a rolagem e o teclado que você faz na mãe são repetidos nas outras na hora. Selos MÃE e ESPELHO no topo de cada conta e um aviso no alto da tela com o botão Parar. Dá pra trocar as contas sem desligar. Se as contas tiverem tamanhos diferentes, o clique vai pro ponto proporcional. Senha digitada na mãe nunca é repetida. Se a mãe for desligada, o espelho para sozinho. No Android nada mudou nesta versão.",
+  "versao": "0.7.6",
+  "novidades": "Novo nome no modo espelho: No modo espelho, a conta onde você joga agora se chama líder (selo LÍDER). As contas que repetem continuam com o selo ESPELHO. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.5/IdleBox.exe",
-    "sha256": "a3dd70b5211069e5273a11d0648f6f91c8d8ec86e2258ca2c984be30ffee1f38",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.6/IdleBox.exe",
+    "sha256": "3b08bde84a2d6f41b2c0b9d8debdcd5fe2d460b2d3930d0ffd12d95077d3aa74",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.5/IdleBox-Instalador.exe",
-      "sha256": "decb5c193c881e52d00acadda17e9f442bb51d1dc215adf3115b534f1cb9547c"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.6/IdleBox-Instalador.exe",
+      "sha256": "c2a6160e7a4b0fa1b86215d520aa327bcc6ea8a13aa2e7947dae1f825cd2022c"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.5/IdleBox.apk",
-    "sha256": "3047cad9235944d4918775118ba9853627004e2426afb9421d6125665bcf546c",
-    "versionCode": 705
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.6/IdleBox.apk",
+    "sha256": "0b38260f4708595c0ec7f57a6315b8e13a8ffd5360dbfdfbb4308683e74cfb20",
+    "versionCode": 706
   }
 }
