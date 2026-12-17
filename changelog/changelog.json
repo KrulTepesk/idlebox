@@ -1,5 +1,27 @@
 [
   {
+    "versao": "0.7.9",
+    "data": "2026-12-17",
+    "titulo": "Tela branca depois de minimizado",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "Depois de muito tempo minimizado (ou quando o PC dorme ou o driver de vídeo reinicia), a placa de vídeo podia perder o desenho do jogo e a conta ficava com a tela branca, mesmo rodando. Agora o IdleBox percebe isso e recarrega a conta sozinho; se acontecer de novo, reabre num processo novo."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "O navegador das contas não desiste mais da placa de vídeo depois de alguns erros dela, o que deixava os jogos sem conseguir desenhar até fechar o IdleBox."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.8",
     "data": "2026-12-17",
     "titulo": "Visual Oni Pixel",

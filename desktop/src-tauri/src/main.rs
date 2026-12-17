@@ -34,7 +34,22 @@ use tauri_plugin_notification::NotificationExt as _;
 /// Argumentos do WebView2: os padrões do wry + não desacelerar jogo em segundo plano.
 const BASE_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
 --disable-background-timer-throttling --disable-renderer-backgrounding \
---disable-backgrounding-occluded-windows";
+--disable-backgrounding-occluded-windows --disable-gpu-process-crash-limit";
+
+/// Vai em todas as páginas das contas (e iframes): anota os desenhos (canvas) do jogo pra
+/// saber se a placa de vídeo "perdeu" eles. Isso acontece depois de muito tempo minimizado,
+/// quando o PC dorme ou o driver de vídeo reinicia: a tela do jogo fica branca, mas ele
+/// continua rodando. O vigia vê isso no probe (`gl_lost`) e recarrega a conta.
+const GL_JS: &str = r#"(function(){if(window.__ibxGL)return;window.__ibxGL=1;var L=[],fr={};
+try{var P=HTMLCanvasElement.prototype,g=P.getContext;P.getContext=function(){var c=g.apply(this,arguments);
+try{if(c&&this.__ibxC!==c){this.__ibxC=c;L.push(new WeakRef(c));}}catch(e){}return c;};}catch(e){}
+function lost(){for(var i=L.length-1;i>=0;i--){var c=L[i].deref();if(!c){L.splice(i,1);continue;}var v=c.canvas;
+if(!v||!v.isConnected||!v.width||!v.height||!v.getClientRects().length)continue;
+try{if(c.isContextLost&&c.isContextLost())return true;}catch(e){}}return false;}
+if(window.top===window){addEventListener('message',function(e){var d=e.data;
+if(d&&typeof d==='object'&&d.__ibxGL===1)fr[d.k]={l:!!d.l,t:Date.now()};},false);
+window.__ibxLost=function(){if(lost())return true;var n=Date.now();for(var k in fr)if(fr[k].l&&n-fr[k].t<15000)return true;return false;};}
+else{var k=Math.random().toString(36).slice(2);setInterval(function(){try{window.top.postMessage({__ibxGL:1,k:k,l:lost()},'*');}catch(e){}},5000);}})();"#;
 
 /// Domínios de anúncio/rastreador bloqueados via DNS interno do Chromium.
 const AD_HOSTS: &[&str] = &[
@@ -356,6 +371,7 @@ async fn open_account(
         let builder = WebviewBuilder::new(acc_label(&id), WebviewUrl::External(url.clone()))
             .profile_identifier(profile_id(&id))
             .additional_browser_args(&args)
+            .initialization_script_for_all_frames(GL_JS)
             .zoom_hotkeys_enabled(true)
             .on_navigation(move |u| {
                 remember_url(&app2, &id2, u);
@@ -518,6 +534,7 @@ async fn detach(
         .always_on_top(floating)
         .profile_identifier(profile_id(&id))
         .additional_browser_args(&args)
+        .initialization_script_for_all_frames(GL_JS)
         .on_navigation(move |u| {
             remember_url(&app2, &id2, u);
             true
@@ -604,6 +621,8 @@ struct Probe {
     fields: HashMap<String, String>,
     /// tem um campo de senha vazio na tela (tela de login)
     login_form: bool,
+    /// o desenho do jogo (canvas) foi perdido pela placa de vídeo: tela branca
+    gl_lost: bool,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -634,7 +653,8 @@ var g={trig_json},th=[];for(var j=0;j<g.length;j++){{if(t.indexOf(g[j])>=0)th.pu
 var fs={fields_json},fv={{}};for(var m=0;m<fs.length;m++){{try{{var e=document.querySelector(fs[m].sel);\
 if(e)fv[fs[m].name]=((e.innerText||e.textContent||'')+'').trim().slice(0,100);}}catch(x){{}}}}\
 var lf=[].slice.call(document.querySelectorAll('input[type=password]')).some(function(e){{return e.offsetParent!==null&&!e.value}});\
-return JSON.stringify({{u:location.href,t:document.title,o:navigator.onLine,h:h,g:th,f:fv,l:lf}});}}\
+var gl=false;try{{gl=!!(window.__ibxLost&&window.__ibxLost());}}catch(x){{}}\
+return JSON.stringify({{u:location.href,t:document.title,o:navigator.onLine,h:h,g:th,f:fv,l:lf,c:gl}});}}\
 catch(e){{return JSON.stringify({{u:'',t:'',o:true,h:null,g:[],f:{{}},l:false}});}}}})()"
     );
     let (tx, rx) = std::sync::mpsc::channel::<String>();
@@ -661,6 +681,7 @@ catch(e){{return JSON.stringify({{u:'',t:'',o:true,h:null,g:[],f:{{}},l:false}})
             .map(|o| o.iter().filter_map(|(k, x)| x.as_str().map(|s| (k.clone(), s.to_string()))).collect())
             .unwrap_or_default(),
         login_form: v["l"].as_bool().unwrap_or(false),
+        gl_lost: v["c"].as_bool().unwrap_or(false),
     })
 }
 
