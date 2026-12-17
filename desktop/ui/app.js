@@ -492,8 +492,10 @@ let layoutRaf = 0, lastLayout = '', layoutForce = false, lastForce = 0;
 /** force: reaplica a posição de todas as contas, mesmo sem mudança (corrige conta que o Windows mostrou sozinho). */
 function scheduleLayout(force = false) {
   if (force === true) layoutForce = true;
-  cancelAnimationFrame(layoutRaf);
-  layoutRaf = requestAnimationFrame(() => {
+  // setTimeout em vez de requestAnimationFrame: o Windows pode pausar os quadros da interface quando
+  // as contas cobrem quase toda a janela, e aí a posição nova nunca era enviada
+  clearTimeout(layoutRaf);
+  layoutRaf = setTimeout(() => {
     const rects = [];
     if (!modalOpen) {
       for (const [id, r] of Object.entries(rt)) {
@@ -510,7 +512,7 @@ function scheduleLayout(force = false) {
     layoutForce = false;
     if (force) lastForce = Date.now();
     invoke('layout', { rects, eco, force });
-  });
+  }, 16);
 }
 new ResizeObserver(scheduleLayout).observe(grid);
 window.addEventListener('resize', scheduleLayout);

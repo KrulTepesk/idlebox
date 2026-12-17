@@ -1,6 +1,6 @@
 [package]
 name = "idlebox"
-version = "0.7.1"
+version = "0.7.2"
 description = "Navegador só pra jogos idle, com várias contas lado a lado"
 authors = ["Krul"]
 edition = "2021"

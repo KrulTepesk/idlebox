@@ -428,11 +428,11 @@ fn layout(app: AppHandle, state: tauri::State<'_, AppState>, rects: Vec<Rect>, e
             if prev.map_or(true, |p| !p.visible) {
                 let _ = wv.show();
             }
-        } else if eco {
-            let _ = wv.hide(); // para de desenhar, economiza CPU/GPU
         } else {
-            // fora da tela continua desenhando (pra jogo que depende de animação)
-            let _ = wv.show();
+            // Esconde de verdade E tira da tela. Só "jogar pra fora da tela" não bastava: em alguns
+            // PCs o Windows ignorava e a conta ficava por cima do app (Resumo, Configurações…).
+            // O jogo continua rodando escondido (timers não são pausados, ver global_args).
+            let _ = wv.hide();
             let _ = wv.set_position(LogicalPosition::new(OFFSCREEN, OFFSCREEN));
         }
         if prev.map_or(true, |p| p.low_mem != want.low_mem) {

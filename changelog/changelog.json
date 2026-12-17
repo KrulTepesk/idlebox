@@ -1,5 +1,27 @@
 [
   {
+    "versao": "0.7.2",
+    "data": "2026-12-16",
+    "titulo": "Correção: contas por cima do Resumo e das janelas",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "Com o modo econômico desligado, as contas às vezes continuavam aparecendo por cima do Resumo e das janelas do IdleBox. Agora elas são escondidas de verdade quando não estão na grade (o jogo continua rodando por trás)."
+      },
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "A posição das contas é enviada mesmo quando o Windows pausa o desenho da interface."
+      },
+      {
+        "tipo": "aviso",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.1",
     "data": "2026-12-16",
     "titulo": "Correção: contas por cima do app",
