@@ -9,6 +9,7 @@ const ART = {
   luasangue: { fx: .331, fy: .317 },
   kitsune: { fx: .356, fy: .317 },
   elfica: { fx: .325, fy: .295 },
+  onipixel: { fx: .344, fy: .389, pixel: true },
 };
 
 let artId = null;
@@ -79,6 +80,7 @@ function applyArt(themeId) {
   if (artId !== themeId) {
     artId = themeId;
     el.querySelectorAll('img').forEach((i) => (i.src = `fundos/${themeId}.webp`));
+    el.classList.toggle('pixel', !!ART[themeId].pixel);
   }
   placeArt();
 }
@@ -88,7 +90,7 @@ function artSectionHtml() {
   const o = artOpts();
   const opt = (v, t, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`;
   return `<div class="art-sec">
-    <div class="art-head"><b>Visuais com arte</b><small>Noite Azul, Lua de Sangue, Kitsune e Floresta Élfica</small></div>
+    <div class="art-head"><b>Visuais com arte</b><small>Noite Azul, Lua de Sangue, Kitsune, Floresta Élfica e Oni Pixel</small></div>
     <div class="art-row">
       <label>Mostrar <select data-art="focus">${opt('personagem', 'Personagem na barra lateral', o.focus)}${opt('cenario', 'Arte inteira', o.focus)}</select></label>
       <label>Brilho da arte <select data-art="dim">${opt(0, 'Normal', o.dim)}${opt(.25, 'Mais escura', o.dim)}${opt(.5, 'Bem escura', o.dim)}</select></label>

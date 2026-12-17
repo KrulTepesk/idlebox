@@ -1070,6 +1070,7 @@ const THEMES = [
   { id: 'luasangue', name: 'Lua de Sangue', desc: 'Arte: lua vermelha, templo e pétalas', side: 'full', art: true, sw: ['#16030a', '#2a060d', '#ff3352', '#5c0b18'] },
   { id: 'kitsune', name: 'Kitsune', desc: 'Arte: pôr do sol, torii e cerejeiras', side: 'full', art: true, sw: ['#1e0806', '#5a1a0d', '#ff9548', '#ff8f3a'] },
   { id: 'elfica', name: 'Floresta Élfica', desc: 'Arte: floresta, castelo e vaga-lumes', side: 'full', art: true, sw: ['#03100a', '#0a3322', '#3ee08a', '#0e4a30'] },
+  { id: 'onipixel', name: 'Oni Pixel', desc: 'Arte em pixel: lua, torii e cerejeiras', side: 'full', art: true, sw: ['#0e0a2a', '#1a1450', '#ff4d6d', '#2a2070'] },
 ];
 const themeOf = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 const curTheme = () => themeOf(cfg?.settings.theme);

@@ -247,6 +247,8 @@ const I18N_WORDS = [
   ['Noite Azul', 'Blue Night', 'Noche Azul'],
   ['Lua de Sangue', 'Blood Moon', 'Luna de Sangre'],
   ['Floresta Élfica', 'Elven Forest', 'Bosque Élfico'],
+  ['Arte em pixel: lua, torii e cerejeiras', 'Pixel art: moon, torii and cherry trees', 'Arte en píxeles: luna, torii y cerezos'],
+  ['Noite Azul, Lua de Sangue, Kitsune, Floresta Élfica e Oni Pixel', 'Blue Night, Blood Moon, Kitsune, Elven Forest and Oni Pixel', 'Noche Azul, Luna de Sangre, Kitsune, Bosque Élfico y Oni Pixel'],
   ['Arte: lua cheia, castelo e borboletas', 'Art: full moon, castle and butterflies', 'Arte: luna llena, castillo y mariposas'],
   ['Arte: lua vermelha, templo e pétalas', 'Art: red moon, temple and petals', 'Arte: luna roja, templo y pétalos'],
   ['Arte: pôr do sol, torii e cerejeiras', 'Art: sunset, torii and cherry trees', 'Arte: atardecer, torii y cerezos'],

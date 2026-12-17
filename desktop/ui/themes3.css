@@ -76,6 +76,18 @@ html[data-theme="elfica"] {
   --font-h: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif; --panel-r: 12px;
 }
 
+/* ---------- Oni Pixel ---------- */
+#art.pixel img { image-rendering: pixelated; }
+html[data-theme="onipixel"] {
+  --glass-rgb: 14, 10, 38;
+  --bg: rgba(10, 7, 30, .72); --bg-img: none; --surface: rgba(14, 10, 38, .9); --surface-2: rgba(160, 140, 255, .08); --surface-3: rgba(160, 140, 255, .14);
+  --line: rgba(150, 130, 255, .18); --line-2: rgba(160, 140, 255, .32); --text: #f0ecff; --text-2: #bdb3ea; --muted: #8479b8;
+  --accent: #ff4d6d; --accent-rgb: 255, 77, 109; --accent-text: #ff8aa0; --accent-hover: #ff6a85; --on-accent: #1e0410; --accent-soft: rgba(255, 77, 109, .22);
+  --ok: #c8a6ff; --game-bg: #0a0720; --scroll: #3a2f7a; --switch-off: #2a2160; --toast-bg: rgba(14, 10, 38, .96); --overlay: rgba(4, 2, 14, .6);
+  --font-h: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif; --panel-r: 6px; --r: 6px;
+}
+html[data-theme="onipixel"] .panel, html[data-theme="onipixel"] .game, html[data-theme="onipixel"] .settings { border-width: 2px; }
+
 /* ---------- janela de visuais ---------- */
 .mini.art-mini { background-size: cover !important; background-position: 30% 30% !important; box-shadow: inset 0 0 0 1px #fff2; }
 .mini.art-mini i { background: rgba(0, 0, 0, .55) !important; border: 1px solid var(--a); opacity: 1 !important; }

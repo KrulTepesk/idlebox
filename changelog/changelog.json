@@ -1,5 +1,22 @@
 [
   {
+    "versao": "0.7.8",
+    "data": "2026-12-17",
+    "titulo": "Visual Oni Pixel",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Visual novo com arte em pixel: Oni Pixel (noite roxa, lua cheia, torii e cerejeiras), com detalhes em vermelho e cantos mais retos."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.7",
     "data": "2026-12-17",
     "titulo": "Visuais com arte",
