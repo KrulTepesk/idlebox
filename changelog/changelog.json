@@ -1,5 +1,27 @@
 [
   {
+    "versao": "0.7.11",
+    "data": "2026-12-17",
+    "titulo": "Jogo recarregando toda hora",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "A 0.7.10 achava que a tela tinha apagado em situações normais e ficava recarregando o jogo toda hora. Agora só recarrega quando o desenho do jogo continua perdido, ou quando a placa de vídeo devolveu o desenho e o jogo passou 20 segundos sem desenhar nada. Se o jogo voltar a desenhar sozinho, o IdleBox não mexe."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Trava de segurança: no máximo 3 recarregadas por tela apagada a cada hora em cada conta. Passou disso, o IdleBox avisa e para de recarregar aquela conta sozinho até ser reaberto."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.10",
     "data": "2026-12-17",
     "titulo": "Tela preta depois de minimizado",

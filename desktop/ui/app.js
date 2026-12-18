@@ -246,16 +246,22 @@ async function watch(id) {
     return;
   }
   w.offline = false;
-  // tela branca ou preta: a placa de vídeo perdeu o desenho do jogo (depois de muito tempo
-  // minimizado, o PC dormir ou o driver de vídeo reiniciar). O jogo segue rodando, mas não volta
-  // a desenhar: ou o desenho continua perdido (branco), ou o navegador devolve e o jogo não
-  // redesenha (preto). Confirma na checagem seguinte e recarrega (na 3ª vez, processo novo).
-  const glEv = res.gl_event || 0;
-  if (res.alive && (res.gl_lost || glEv > (w.glEvDone || 0))) {
+  // tela branca ou preta: a placa de vídeo apagou o desenho do jogo e ele não voltou (depois de
+  // muito tempo minimizado, o PC dormir ou o driver de vídeo reiniciar). Confirma na checagem
+  // seguinte e recarrega (na 3ª vez, processo novo). Trava de segurança: no máximo 3 consertos
+  // por hora em cada conta; passou disso, para de mexer nela até reabrir o IdleBox.
+  if (res.alive && res.gl_lost && !w.glOff) {
     const now = Date.now();
     if (!w.glSince) { w.glSince = now; w.last -= (cfg.settings.watchSec || 30) * 700; return; }
-    if (now - (w.glFix || 0) < 90000) return; // acabou de recarregar: dá tempo do jogo abrir
-    w.glFix = now; w.glSince = 0; w.glEvDone = glEv; w.glFixes = (w.glFixes || 0) + 1;
+    if (now - (w.glFix || 0) < 120000) return; // acabou de recarregar: dá tempo do jogo abrir
+    w.glTimes = (w.glTimes || []).filter((t) => now - t < 3600000);
+    if (w.glTimes.length >= 3) {
+      w.glOff = true;
+      log(id, 'a tela do jogo apagou de novo; parei de recarregar essa conta sozinho até reabrir o IdleBox', 'err');
+      toast(`${a.name}: a tela apagou várias vezes, parei de recarregar sozinho`, 'info');
+      return;
+    }
+    w.glTimes.push(now); w.glFix = now; w.glSince = 0; w.glFixes = (w.glFixes || 0) + 1;
     toast(`${a.name}: a placa de vídeo apagou a tela do jogo, recarreguei`, 'info');
     if (w.glFixes % 3 === 0) await optimize(id, 'tela apagada pela placa de vídeo: reaberta num processo novo');
     else { log(id, 'a placa de vídeo apagou a tela do jogo (ficou branca ou preta): recarregada', 'auto'); invoke('reload', { id }); }
