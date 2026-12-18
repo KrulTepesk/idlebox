@@ -1335,6 +1335,9 @@ async function openSettings() {
       { type: 'section', label: 'Windows' },
       { key: 'autostart', type: 'checkbox', label: 'Iniciar com o Windows', value: autostart, hint: 'Abre minimizado na bandeja e religa as contas' },
       { key: 'closeToTray', type: 'checkbox', label: 'Fechar no X manda pra bandeja', value: st.closeToTray, hint: 'As contas continuam rodando. Sair pelo ícone da bandeja.' },
+      { type: 'section', label: 'Placa de vídeo' },
+      { key: 'gpuMode', type: 'select', label: 'Modo de vídeo', value: st.gpuMode || 'normal', hint: gpuHint(),
+        options: [['normal', 'Normal'], ['estavel', 'Estável (não derruba a placa quando ela demora)'], ['alternativo', 'Alternativo (outro jeito de desenhar)'], ['cpu', 'Sem placa de vídeo (pesa no processador)']] },
       { type: 'section', label: 'Vigia de queda' },
       { key: 'watch', type: 'checkbox', label: 'Recuperar contas travadas ou caídas', value: st.watch, hint: 'Recarrega e, se precisar, reabre a conta sozinho. Também quando a tela do jogo fica branca ou preta' },
       { key: 'watchSec', type: 'number', label: 'Verificar a cada (segundos)', value: st.watchSec, min: 10, max: 600 },
@@ -1364,6 +1367,7 @@ async function openSettings() {
   if (res.hotkeys !== (st.hotkeys !== false)) { st.hotkeys = res.hotkeys; applyHotkeys(true); }
   if (res.mini !== !!st.mini) setMini(res.mini);
   if (res.lang !== (st.lang || 'auto')) { st.lang = res.lang; toast('O idioma muda quando o IdleBox reiniciar', 'info'); }
+  if (res.gpuMode !== (st.gpuMode || 'normal')) { st.gpuMode = res.gpuMode; toast('O modo de vídeo muda quando o IdleBox reiniciar (Sair pela bandeja e abrir de novo)', 'info'); }
   save();
   invoke('set_close_to_tray', { on: !!st.closeToTray });
   if (res.autostart !== autostart) invoke('autostart_set', { on: res.autostart }).catch((e) => toast(String(e), 'err'));

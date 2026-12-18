@@ -1,5 +1,27 @@
 [
   {
+    "versao": "0.7.13",
+    "data": "2026-12-18",
+    "titulo": "App piscando branco",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "O piscar branco do app inteiro é a placa de vídeo do navegador reiniciando. Agora o IdleBox avisa quando isso acontece e mostra o motivo (por exemplo, a placa demorou pra responder ou faltou memória). O histórico fica em Configurações > Placa de vídeo."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Modo de vídeo em Configurações: Normal, Estável (não derruba a placa de vídeo quando ela demora pra responder, o mais comum depois de muito tempo minimizado), Alternativo (outro jeito de desenhar, contorna problema de driver) e Sem placa de vídeo. Vale ao reabrir o IdleBox."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.12",
     "data": "2026-12-18",
     "titulo": "Conta voltando pra tela de login",

@@ -7,6 +7,7 @@
 mod extras;
 mod mini;
 mod mirror;
+mod gpu;
 mod update;
 
 use std::{
@@ -182,11 +183,12 @@ fn profile_id(id: &str) -> [u8; 16] {
 }
 
 pub(crate) fn global_args(app: &AppHandle) -> String {
-    app.try_state::<AppState>().map(|s| s.args.lock().unwrap().clone()).unwrap_or_else(|| browser_args(true))
+    app.try_state::<AppState>().map(|s| s.args.lock().unwrap().clone()).unwrap_or_else(|| browser_args(true, ""))
 }
 
-fn browser_args(block_ads: bool) -> String {
+fn browser_args(block_ads: bool, gpu_mode: &str) -> String {
     let mut a = BASE_ARGS.to_string();
+    a.push_str(gpu::mode_args(gpu_mode));
     if block_ads {
         let rules: Vec<String> = AD_HOSTS
             .iter()
@@ -951,7 +953,8 @@ fn main() {
             // argumentos do navegador (iguais pra todos, senão o WebView2 não deixa dividir o mesmo navegador)
             let cfg = load_config(app.handle().clone());
             let block_ads = cfg["settings"]["blockAds"].as_bool().unwrap_or(true);
-            *app.state::<AppState>().args.lock().unwrap() = browser_args(block_ads);
+            let gpu_mode = cfg["settings"]["gpuMode"].as_str().unwrap_or("normal");
+            *app.state::<AppState>().args.lock().unwrap() = browser_args(block_ads, gpu_mode);
             // a 0.4.0 guardava uma pasta de navegador por conta: não é mais usada
             if let Ok(old) = local_root(app.handle()).map(|d| d.join("perfis")) {
                 std::thread::spawn(move || { let _ = std::fs::remove_dir_all(old); });
@@ -965,13 +968,14 @@ fn main() {
                 .visible(!start_hidden)
                 .build()?;
             let size = win.inner_size()?.to_logical::<f64>(win.scale_factor()?);
-            win.add_child(
+            let ui = win.add_child(
                 WebviewBuilder::new("ui", WebviewUrl::App("index.html".into()))
                     .additional_browser_args(&ui_args)
                     .auto_resize(),
                 LogicalPosition::new(0.0, 0.0),
                 size,
             )?;
+            gpu::watch(app.handle(), &ui);
             if !start_hidden {
                 let _ = win.maximize();
             }
