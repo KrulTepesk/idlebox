@@ -1,5 +1,32 @@
 [
   {
+    "versao": "0.7.12",
+    "data": "2026-12-18",
+    "titulo": "Conta voltando pra tela de login",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "Em alguns jogos, recarregar ou reabrir a conta volta pra tela de login e o personagem fica offline. Isso acontecia quando o IdleBox otimizava sozinho (passou do limite de memória), no reinício programado, no recarregar a cada X min e ao recarregar a tela apagada. Agora ele percebe quando a conta caiu no login logo depois de ele recarregar, marca que aquele jogo desloga ao recarregar e para de recarregar e otimizar sozinho as contas dele."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Aviso quando uma conta volta pra tela de login, no app e no Discord/Telegram (se estiver configurado), pra você saber na hora que o personagem ficou offline."
+      },
+      {
+        "tipo": "novo",
+        "onde": "pc",
+        "texto": "Interruptor \"O jogo desloga ao recarregar\" nos detalhes da conta. Com o login salvo no cofre e \"Entrar sozinho\" ligado, o IdleBox continua podendo recarregar, porque entra de novo sozinho."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.11",
     "data": "2026-12-17",
     "titulo": "Jogo recarregando toda hora",

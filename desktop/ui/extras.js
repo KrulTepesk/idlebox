@@ -59,6 +59,7 @@ function handleProbeExtras(id, res) {
     toast(`${a.name}: "${t}"`, 'err');
     sendAlert(`${a.name}: "${t}"`, `${g.name} · apareceu na tela às ${hhmm()}`, id);
   }
+  onLoginState(id, res);
   if (res.login_form && a.autoLogin && vaultIds.has(id) && now - (r.lastFill || 0) > 120000) {
     r.lastFill = now;
     fillLogin(id, true, true);

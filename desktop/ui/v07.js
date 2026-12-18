@@ -216,7 +216,7 @@ async function bulk(what, ids) {
     if (!acc(id)) continue;
     if (what === 'start' && !r.running) { await startAccount(id); n++; await new Promise((ok) => setTimeout(ok, 800)); }
     else if (what === 'stop' && r.running) { await stopAccount(id); n++; }
-    else if (what === 'reload' && r.running && !r.state) { invoke('reload', { id }); n++; }
+    else if (what === 'reload' && r.running && !r.state) { markManualReload(id); invoke('reload', { id }); n++; }
     else if ((what === 'mute' || what === 'unmute') && r.running) {
       r.muted = what === 'mute';
       invoke('set_muted', { id, muted: isMuted(id) });
@@ -415,6 +415,8 @@ function checkPeriodicReload(a, r, now) {
   const last = r.lastReload || r.startedAt || now;
   if (now - last < min * 60000) return;
   r.lastReload = now;
+  if (logsOut(a)) return skippedForLogin(a.id, `recarreguei (a cada ${min} min)`);
+  markAutoReload(a.id, `recarregar a cada ${min} min`);
   invoke('reload', { id: a.id });
   log(a.id, `recarregada (a cada ${min} min)`, 'auto');
 }

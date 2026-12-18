@@ -148,6 +148,7 @@ async function optimize(id, reason = '') {
   const before = r.mem;
   setState(id, 'otimizando');
   r.lastOpt = Date.now();
+  if (reason) markAutoReload(id, reason); else markManualReload(id);
   try {
     await invoke('optimize', openArgs(id));
     await invoke('set_muted', { id, muted: isMuted(id) });
@@ -250,7 +251,8 @@ async function watch(id) {
   // muito tempo minimizado, o PC dormir ou o driver de vídeo reiniciar). Confirma na checagem
   // seguinte e recarrega (na 3ª vez, processo novo). Trava de segurança: no máximo 3 consertos
   // por hora em cada conta; passou disso, para de mexer nela até reabrir o IdleBox.
-  if (res.alive && res.gl_lost && !w.glOff) {
+  if (res.alive && res.gl_lost && !w.glOff && logsOut(a)) skippedForLogin(id, 'recarreguei a tela apagada');
+  else if (res.alive && res.gl_lost && !w.glOff) {
     const now = Date.now();
     if (!w.glSince) { w.glSince = now; w.last -= (cfg.settings.watchSec || 30) * 700; return; }
     if (now - (w.glFix || 0) < 120000) return; // acabou de recarregar: dá tempo do jogo abrir
@@ -264,7 +266,7 @@ async function watch(id) {
     w.glTimes.push(now); w.glFix = now; w.glSince = 0; w.glFixes = (w.glFixes || 0) + 1;
     toast(`${a.name}: a placa de vídeo apagou a tela do jogo, recarreguei`, 'info');
     if (w.glFixes % 3 === 0) await optimize(id, 'tela apagada pela placa de vídeo: reaberta num processo novo');
-    else { log(id, 'a placa de vídeo apagou a tela do jogo (ficou branca ou preta): recarregada', 'auto'); invoke('reload', { id }); }
+    else { log(id, 'a placa de vídeo apagou a tela do jogo (ficou branca ou preta): recarregada', 'auto'); markAutoReload(id, 'recarregar a tela apagada'); invoke('reload', { id }); }
     return;
   }
   w.glSince = 0;
@@ -298,7 +300,7 @@ async function watch(id) {
   }
   updatePanelHead(id);
   // tentativa 1 e 3: recarrega; 2 e 4+: reabre num processo novo
-  if (w.attempts % 2 === 1 && res.alive) invoke('reload', { id });
+  if (w.attempts % 2 === 1 && res.alive) { markAutoReload(id, 'recuperar a conta'); invoke('reload', { id }); }
   else await optimize(id, 'reaberta pelo vigia');
   // espera mais a cada tentativa (30 s, 60 s, 90 s... até 3 min)
   w.last = Date.now() + Math.min(w.attempts * 30, 180) * 1000 - (cfg.settings.watchSec || 30) * 1000;
@@ -380,7 +382,7 @@ function setZoom(id, z) {
 function panelAction(id, act) {
   const r = R(id), a = acc(id);
   switch (act) {
-    case 'reload': invoke('reload', { id }); break;
+    case 'reload': markManualReload(id); invoke('reload', { id }); break;
     case 'mute':
       r.muted = !r.muted;
       invoke('set_muted', { id, muted: isMuted(id) });
@@ -792,6 +794,8 @@ function renderDetails() {
       <label class="set" style="margin-top:6px"><span>Entrar sozinho se cair o login</span><input type="checkbox" class="switch" id="dAutoLogin" ${a.autoLogin ? 'checked' : ''}></label>`
       : `<button class="btn block" data-a="vaultSet">${ic('key')}Salvar usuário e senha</button>
       <div class="hint" style="margin-top:6px">Fica guardado só neste PC, criptografado pelo Windows. Serve pra preencher o login quando o jogo deslogar.</div>`}
+      <label class="set" style="margin-top:8px"><span>${esc(game(a.gameId)?.name || 'O jogo')} desloga ao recarregar</span><input type="checkbox" class="switch" id="dLogout" ${game(a.gameId)?.logoutOnReload ? 'checked' : ''}></label>
+      <div class="hint">Ligado, o IdleBox não recarrega nem otimiza sozinho as contas desse jogo (a não ser com o login salvo e "Entrar sozinho" ligado). Ele liga isso sozinho quando percebe.</div>
     </div>
 
     ${notesHtml(a)}
@@ -869,6 +873,8 @@ function renderDetails() {
   bindNotes(a);
   const al = $('#dAutoLogin');
   if (al) al.onchange = (e) => { a.autoLogin = e.target.checked; save(); };
+  const lo = $('#dLogout');
+  if (lo) lo.onchange = (e) => { const g = game(a.gameId); if (g) { g.logoutOnReload = e.target.checked; save(); } };
   el.querySelectorAll('[data-rmf]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); removeField(a.gameId, +b.dataset.rmf); }));
   updateLive();
 }
@@ -967,8 +973,13 @@ async function tick() {
         if ((cfg.settings.watch || needsProbe(a)) && now - r.w.last > (cfg.settings.watchSec || 30) * 1000) watch(id);
         if (r.w.downSince) continue;
         const since = now - r.lastOpt;
-        if (a.autoOptimize && r.mem > limitOf(a) && since > 120000) optimize(id, `otimizada sozinha (passou de ${fmtMB(limitOf(a))})`);
-        else if (a.restartHours > 0 && since > a.restartHours * 3600000) optimize(id, `reinício programado (${a.restartHours} h)`);
+        if (a.autoOptimize && r.mem > limitOf(a) && since > 120000) {
+          if (logsOut(a)) skippedForLogin(id, 'otimizei');
+          else optimize(id, `otimizada sozinha (passou de ${fmtMB(limitOf(a))})`);
+        } else if (a.restartHours > 0 && since > a.restartHours * 3600000) {
+          if (logsOut(a)) skippedForLogin(id, 'reiniciei');
+          else optimize(id, `reinício programado (${a.restartHours} h)`);
+        }
         if (now - (r.lastOpt || 0) < 5000) r.lastReload = now; // acabou de reabrir: conta o "recarregar a cada" daqui
       }
       if (now - lastUptimeSave > 30000) { lastUptimeSave = now; save(); }
