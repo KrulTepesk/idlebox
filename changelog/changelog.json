@@ -1,5 +1,27 @@
 [
   {
+    "versao": "0.7.14",
+    "data": "2026-12-18",
+    "titulo": "Minimizado igual ao Edge",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "Achada a causa da tela branca/preta e do piscar: o IdleBox mandava os jogos continuarem desenhando mesmo com o app minimizado. O Windows não mostra janela minimizada, a placa de vídeo ficava esperando e o navegador achava que ela tinha travado e reiniciava. Agora, minimizado ou na bandeja, as contas param de desenhar, como uma aba minimizada no Edge, e voltam a desenhar assim que você abre o app."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "Os jogos continuam rodando normalmente enquanto minimizado: os timers seguem sem freio, como antes. Menos uso de placa de vídeo e de energia com o app minimizado."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "No Android nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.13",
     "data": "2026-12-18",
     "titulo": "App piscando branco",

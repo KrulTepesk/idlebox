@@ -35,13 +35,19 @@ use tauri_plugin_notification::NotificationExt as _;
 /// Argumentos do WebView2: os padrões do wry + não desacelerar jogo em segundo plano.
 const BASE_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
 --disable-background-timer-throttling --disable-renderer-backgrounding \
---disable-backgrounding-occluded-windows --disable-gpu-process-crash-limit";
+--disable-gpu-process-crash-limit";
+// Antes ia também --disable-backgrounding-occluded-windows: com ele, os jogos continuavam
+// desenhando com o app minimizado, e o Windows não mostra janela minimizada; a placa de vídeo
+// ficava esperando, o navegador achava que ela travou e derrubava (tela branca/preta, piscar).
+// Agora, minimizado ou na bandeja, as contas param de desenhar (como uma aba minimizada no Edge),
+// mas o jogo continua rodando: os timers seguem sem freio pelas outras duas opções.
 
 /// Vai em todas as páginas das contas (e iframes): vigia o desenho 3D (WebGL) do jogo.
 /// Depois de muito tempo minimizado, quando o PC dorme ou o driver de vídeo reinicia, a placa de
 /// vídeo "perde" o desenho. Só conta como tela apagada quando é um desenho grande e visível e:
 ///  - continua perdido (tela branca), ou
-///  - o navegador devolveu, mas o jogo não desenhou mais nada nele em 20 s (tela preta).
+///  - o navegador devolveu, mas o jogo não desenhou mais nada nele em 20 s visível (tela preta).
+/// Com o app minimizado a página fica escondida e o jogo não desenha mesmo: não conta.
 /// Se o jogo voltar a desenhar sozinho, não é problema. Desenho 2D é ignorado: o navegador perde
 /// e devolve esses o tempo todo e o jogo redesenha sozinho.
 /// O probe lê `__ibxLost()`; o vigia confirma na checagem seguinte e recarrega a conta.
@@ -58,7 +64,9 @@ function ctxOf(e){var t=e.target;return t&&t.__ibxC;}
 addEventListener('webglcontextlost',function(e){var c=ctxOf(e);if(c&&!c.__ibxI){c.__ibxL=Date.now();c.__ibxR=0;}},true);
 addEventListener('webglcontextrestored',function(e){var c=ctxOf(e);if(c&&c.__ibxL){c.__ibxR=Date.now();c.__ibxD0=c.__ibxD||0;}},true);
 function big(v){if(!v||!v.isConnected||!v.width||!v.height)return false;var r=v.getBoundingClientRect();return r.width>=200&&r.height>=150;}
-function broken(){var n=Date.now();for(var i=L.length-1;i>=0;i--){var c=L[i].deref();if(!c){L.splice(i,1);continue;}
+addEventListener('visibilitychange',function(){if(document.hidden)return;var n=Date.now();
+for(var i=0;i<L.length;i++){var c=L[i].deref();if(c&&c.__ibxR){c.__ibxR=n;c.__ibxD0=c.__ibxD||0;}}},true);
+function broken(){if(document.hidden)return false;var n=Date.now();for(var i=L.length-1;i>=0;i--){var c=L[i].deref();if(!c){L.splice(i,1);continue;}
 if(c.__ibxI||!big(c.canvas))continue;var lost=false;try{lost=c.isContextLost();}catch(e){}
 if(lost){if(c.__ibxL||(c.__ibxL=n))return true;continue;}
 if(c.__ibxR){if((c.__ibxD||0)>c.__ibxD0){c.__ibxL=0;c.__ibxR=0;continue;}if(n-c.__ibxR>20000)return true;}}return false;}
@@ -102,6 +110,8 @@ struct ProcState {
 
 #[derive(Default)]
 struct AppState {
+    /// app minimizado ou na bandeja: as contas ficam escondidas (não desenham) e o layout espera
+    paused: AtomicBool,
     procs: Mutex<ProcState>,
     /// alguma conta abriu/fechou: pede o mapa de processos de novo
     dirty: AtomicBool,
@@ -375,7 +385,7 @@ async fn open_account(
     if app.get_webview(&acc_label(&id)).is_some() {
         return Ok(());
     }
-    let _ = (&state, block_ads); // o bloqueio de anúncio vale pro navegador todo (decidido ao abrir o app)
+    let _ = block_ads; // o bloqueio de anúncio vale pro navegador todo (decidido ao abrir o app)
     let window = app.get_window("main").ok_or("janela principal não encontrada")?;
     let args = global_args(&app);
 
@@ -397,6 +407,9 @@ async fn open_account(
         match window.add_child(builder, LogicalPosition::new(OFFSCREEN, OFFSCREEN), LogicalSize::new(800.0, 600.0)) {
             Ok(wv) => {
                 let _ = wv.set_zoom(zoom.clamp(0.25, 3.0));
+                if state.paused.load(Ordering::Relaxed) {
+                    let _ = wv.hide();
+                }
                 forget_view(&app, &id);
                 mark_dirty(&app);
                 return Ok(());
@@ -435,6 +448,9 @@ fn layout(app: AppHandle, state: tauri::State<'_, AppState>, rects: Vec<Rect>, e
     // force: reaplica tudo sem confiar no que foi feito antes (o Windows às vezes mostra as
     // contas de novo sozinho, por exemplo quando abre outra janela do app)
     let force = force.unwrap_or(false);
+    if state.paused.load(Ordering::Relaxed) {
+        return; // minimizado/na bandeja: as contas continuam escondidas até voltar
+    }
     let map: HashMap<String, &Rect> = rects.iter().map(|r| (acc_label(&r.id), r)).collect();
     let mut views = state.views.lock().unwrap();
     for (label, wv) in app.webviews() {
@@ -879,6 +895,26 @@ pub(crate) fn show_main(app: &AppHandle) {
         let _ = w.unminimize();
         let _ = w.set_focus();
     }
+    pause_views(app, false);
+}
+
+/// Minimizou/foi pra bandeja (on) ou voltou (off). Escondidas, as contas param de desenhar, mas
+/// seguem rodando. Ao voltar, a interface reaplica a grade (evento "views-resumed").
+pub(crate) fn pause_views(app: &AppHandle, on: bool) {
+    let Some(st) = app.try_state::<AppState>() else { return };
+    if st.paused.swap(on, Ordering::Relaxed) == on {
+        return;
+    }
+    if on {
+        for (label, wv) in app.webviews() {
+            if label.starts_with("acc-") {
+                let _ = wv.hide();
+            }
+        }
+        st.views.lock().unwrap().clear(); // ao voltar, reaplica tudo
+    } else {
+        let _ = app.emit("views-resumed", ());
+    }
 }
 
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
@@ -976,6 +1012,9 @@ fn main() {
                 size,
             )?;
             gpu::watch(app.handle(), &ui);
+            if start_hidden {
+                pause_views(app.handle(), true);
+            }
             if !start_hidden {
                 let _ = win.maximize();
             }
@@ -990,7 +1029,14 @@ fn main() {
                     if to_tray {
                         api.prevent_close();
                         let _ = w2.hide();
+                        pause_views(&handle, true);
                     }
+                }
+                // minimizou ou voltou do minimizado
+                WindowEvent::Resized(_) => {
+                    let min = w2.is_minimized().unwrap_or(false);
+                    let shown = w2.is_visible().unwrap_or(true);
+                    pause_views(&handle, min || !shown);
                 }
                 WindowEvent::Destroyed => handle.exit(0),
                 _ => {}

@@ -646,6 +646,8 @@ function backToApp() {
   for (const id of Object.keys(rt)) if (rt[id].running && rt[id].w && rt[id].w.last <= Date.now()) rt[id].w.last = 0;
 }
 window.addEventListener('focus', backToApp);
+// voltou do minimizado/bandeja: o Rust escondeu as contas, reaplica a grade pra mostrar de novo
+listen('views-resumed', () => { lastBack = 0; backToApp(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) backToApp(); });
 
 // ============================================================ chamado a cada medição
