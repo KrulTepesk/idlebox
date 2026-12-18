@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.11",
-  "novidades": "Jogo recarregando toda hora: A 0.7.10 achava que a tela tinha apagado em situações normais e ficava recarregando o jogo toda hora. Agora só recarrega quando o desenho do jogo continua perdido, ou quando a placa de vídeo devolveu o desenho e o jogo passou 20 segundos sem desenhar nada. Se o jogo voltar a desenhar sozinho, o IdleBox não mexe. Trava de segurança: no máximo 3 recarregadas por tela apagada a cada hora em cada conta. Passou disso, o IdleBox avisa e para de recarregar aquela conta sozinho até ser reaberto. No Android nada mudou nesta versão.",
+  "versao": "0.7.12",
+  "novidades": "Conta voltando pra tela de login: Em alguns jogos, recarregar ou reabrir a conta volta pra tela de login e o personagem fica offline. Isso acontecia quando o IdleBox otimizava sozinho (passou do limite de memória), no reinício programado, no recarregar a cada X min e ao recarregar a tela apagada. Agora ele percebe quando a conta caiu no login logo depois de ele recarregar, marca que aquele jogo desloga ao recarregar e para de recarregar e otimizar sozinho as contas dele. Aviso quando uma conta volta pra tela de login, no app e no Discord/Telegram (se estiver configurado), pra você saber na hora que o personagem ficou offline. Interruptor \"O jogo desloga ao recarregar\" nos detalhes da conta. Com o login salvo no cofre e \"Entrar sozinho\" ligado, o IdleBox continua podendo recarregar, porque entra de novo sozinho. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.11/IdleBox.exe",
-    "sha256": "f5ae3fc3d5534125cb0d7051c90b7d0270bc413b6430dc390d8130cc893aeca2",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.12/IdleBox.exe",
+    "sha256": "f9bf47675224793cb1b8e14c07bab609c8164c7bb3c95a91eff6b6cd887f02d8",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.11/IdleBox-Instalador.exe",
-      "sha256": "3b49330eb7a184ab93f8d95dee721fcfdf2c308cf5ba79a91b4a0a4c89e2d93e"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.12/IdleBox-Instalador.exe",
+      "sha256": "4d3443e3b39fc32bc0ada447d93b26b60ae77b00e6cb0901cf7e8ababefdf815"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.11/IdleBox.apk",
-    "sha256": "f4c81ea22f0ad47690bb7b5840cb5803c95e62cbb288be97573c403bd41fd338",
-    "versionCode": 711
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.12/IdleBox.apk",
+    "sha256": "b2fb14d365c3d33ba82aaedc41c7b2d9dd56a8de69a6cb38f5c237134d068695",
+    "versionCode": 712
   }
 }
