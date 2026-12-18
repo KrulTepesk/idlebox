@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.13",
-  "novidades": "App piscando branco: O piscar branco do app inteiro é a placa de vídeo do navegador reiniciando. Agora o IdleBox avisa quando isso acontece e mostra o motivo (por exemplo, a placa demorou pra responder ou faltou memória). O histórico fica em Configurações > Placa de vídeo. Modo de vídeo em Configurações: Normal, Estável (não derruba a placa de vídeo quando ela demora pra responder, o mais comum depois de muito tempo minimizado), Alternativo (outro jeito de desenhar, contorna problema de driver) e Sem placa de vídeo. Vale ao reabrir o IdleBox. No Android nada mudou nesta versão.",
+  "versao": "0.7.14",
+  "novidades": "Minimizado igual ao Edge: Achada a causa da tela branca/preta e do piscar: o IdleBox mandava os jogos continuarem desenhando mesmo com o app minimizado. O Windows não mostra janela minimizada, a placa de vídeo ficava esperando e o navegador achava que ela tinha travado e reiniciava. Agora, minimizado ou na bandeja, as contas param de desenhar, como uma aba minimizada no Edge, e voltam a desenhar assim que você abre o app. Os jogos continuam rodando normalmente enquanto minimizado: os timers seguem sem freio, como antes. Menos uso de placa de vídeo e de energia com o app minimizado. No Android nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.13/IdleBox.exe",
-    "sha256": "d4d65a4e44c93c30f34571329fe3addbfbe0ba4fa8a4d1c70619084fdf18dde9",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.14/IdleBox.exe",
+    "sha256": "f292f26e480835e74b4e5f4bdb1b352645fe93300fd8029425c26ed3e732bad2",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.13/IdleBox-Instalador.exe",
-      "sha256": "3d47ccebb6e1191cbe7b95e8bc4091b9392a186b205931f17ac0116a4e256394"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.14/IdleBox-Instalador.exe",
+      "sha256": "03c34cf21f2582f862c1aa6eb4c72c3182748b80517b49896bfa6ea7ab8c3d44"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.13/IdleBox.apk",
-    "sha256": "505926dc4f21d0251d6b4d062e6410207ec8452eb0205ec624aa72d1ad94b181",
-    "versionCode": 713
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.14/IdleBox.apk",
+    "sha256": "48eea9f8b0b1c8a24e26997aeb2618b02f43a74f7b5fddd5a1d8cc0e26f51e02",
+    "versionCode": 714
   }
 }
