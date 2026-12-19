@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.15",
-  "novidades": "Login com Google no celular: O login com Google dava \"Esse navegador ou app pode não ser seguro\". O Google bloqueia login dentro de apps, e o navegador das contas agora se apresenta como o Chrome do celular, então o login com Google passa a funcionar. No PC nada mudou nesta versão.",
+  "versao": "0.7.16",
+  "novidades": "Atualização aparece mais rápido: Logo depois de sair uma versão nova, o IdleBox podia dizer por uns minutos que você já estava na mais nova. O GitHub passou a guardar o aviso de versão por até 5 minutos; agora o IdleBox consulta por outro caminho do GitHub, que atualiza em até 1 minuto. O mesmo no celular: a atualização aparece em até 1 minuto depois de publicada.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.15/IdleBox.exe",
-    "sha256": "7b6b6edfb8ffe3e4e76b9b11ae5453520ac23167d904fab69ff2882d228ef416",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.16/IdleBox.exe",
+    "sha256": "8ad30adb6325e3133da68af84f53032341fdc6d7efcdc3612d6399d57d946338",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.15/IdleBox-Instalador.exe",
-      "sha256": "66d6acb7aadc6fca5e84e86f4ca97aa86f912c17f226ad0ca45f3c941e480bda"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.16/IdleBox-Instalador.exe",
+      "sha256": "5afbb0477ea4c5d7c313f252c1cf2c50fa0dfa12bd728b24b0d44d564a3cd791"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.15/IdleBox.apk",
-    "sha256": "824842b8e794a58e3e6b40d46a2e93f17f825337da388d10385047634947a293",
-    "versionCode": 715
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.16/IdleBox.apk",
+    "sha256": "ca721c271092464dc830e83ce003167c4d43dc89f3ea19e91af9e4776451b3d6",
+    "versionCode": 716
   }
 }
