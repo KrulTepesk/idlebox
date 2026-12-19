@@ -1,5 +1,22 @@
 [
   {
+    "versao": "0.7.15",
+    "data": "2026-12-19",
+    "titulo": "Login com Google no celular",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "android",
+        "texto": "O login com Google dava \"Esse navegador ou app pode não ser seguro\". O Google bloqueia login dentro de apps, e o navegador das contas agora se apresenta como o Chrome do celular, então o login com Google passa a funcionar."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "No PC nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.14",
     "data": "2026-12-18",
     "titulo": "Minimizado igual ao Edge",
