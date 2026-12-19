@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.16",
-  "novidades": "Atualização aparece mais rápido: Logo depois de sair uma versão nova, o IdleBox podia dizer por uns minutos que você já estava na mais nova. O GitHub passou a guardar o aviso de versão por até 5 minutos; agora o IdleBox consulta por outro caminho do GitHub, que atualiza em até 1 minuto. O mesmo no celular: a atualização aparece em até 1 minuto depois de publicada.",
+  "versao": "0.7.17",
+  "novidades": "Disfarces pro login com Google no celular: O disfarce do navegador ficou mais completo: nas páginas do Google o IdleBox não roda mais nenhum script dele (mudo, leitura da tela, vigia), e a identificação ficou igual à do Chrome do Android de verdade. Configurações > Login com Google: escolha o disfarce (Chrome do celular, Chrome do celular + ajustes, Safari do iPhone ou Firefox do celular). Se o Google disser que o navegador não é seguro, troque e tente de novo; as contas reabrem sozinhas com o disfarce novo. No PC nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.16/IdleBox.exe",
-    "sha256": "8ad30adb6325e3133da68af84f53032341fdc6d7efcdc3612d6399d57d946338",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.17/IdleBox.exe",
+    "sha256": "b6ef22418301df1b735e91f89c65ae789b9d05fd3dabcfe173c5f79fd3b7f723",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.16/IdleBox-Instalador.exe",
-      "sha256": "5afbb0477ea4c5d7c313f252c1cf2c50fa0dfa12bd728b24b0d44d564a3cd791"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.17/IdleBox-Instalador.exe",
+      "sha256": "1ce18de540218c663dc19002bafc687508c601cb5afac2e023cbba27358f50bc"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.16/IdleBox.apk",
-    "sha256": "ca721c271092464dc830e83ce003167c4d43dc89f3ea19e91af9e4776451b3d6",
-    "versionCode": 716
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.17/IdleBox.apk",
+    "sha256": "8283edd49988710054563ae02470bf0d17a9db79fa6820e3f6ee8cab869634a9",
+    "versionCode": 717
   }
 }
