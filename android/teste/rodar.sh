@@ -105,6 +105,14 @@ shot 32-claro-config 4; voltar
 abrir --es tema neon
 sleep 2
 
+# 9) experimento: login do Google com várias identificações de navegador (só informativo)
+for ua in padrao chrome edge edgepc firefox firefoxpc safari; do
+  abrir --es abrir google --es ua "$ua" --el espera 300
+  shot "40-google-$ua" 24; voltar
+done
+echo "---- google"
+adb logcat -d -s IdleBoxTest:I | grep " google " | grep -v " ua " || true
+
 echo "---- checagens"
 adb logcat -d -s IdleBoxTest:I > "$OUT/logcat-idlebox.txt"
 confere "campo Ouro=" "dado do jogo (Ouro) lido da tela"

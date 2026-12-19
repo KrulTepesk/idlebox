@@ -67,11 +67,53 @@ object Demo {
                 "escolher" -> a?.let { act.pickField(it, "XP") }
                 "editar" -> Store.game("gteste")?.let { act.editGame(it) }
                 "novidades" -> act.showChangelog(null)
+                "google" -> googleProbe(act, intent.getStringExtra("ua") ?: "chrome")
                 "cofre" -> a?.let { acc ->
                     Cofre.set(acc.id, "krul", "senha-de-teste")
                     act.tiles[acc.id]?.let { t -> act.fillLogin(t, submit = false, auto = false) }
                 }
             }
         }, wait)
+    }
+
+    /**
+     * Experimento: abre o login do Google com uma identificação de navegador e digita um e-mail
+     * que não existe. Se o Google aceitar o navegador, ele responde "não encontramos a conta";
+     * se bloquear, vai pra página de "navegador não seguro". O resultado vai pro logcat.
+     */
+    private fun googleProbe(act: MainActivity, kind: String) {
+        android.webkit.CookieManager.getInstance().removeAllCookies(null)
+        val wv = android.webkit.WebView(act)
+        val s = wv.settings
+        s.javaScriptEnabled = true
+        s.domStorageEnabled = true
+        val base = android.webkit.WebSettings.getDefaultUserAgent(act)
+        if (kind != "padrao") Chrome.apply(s, false)
+        s.userAgentString = Chrome.loginUA(kind, base)
+        android.util.Log.i("IdleBoxTest", "google $kind ua ${s.userAgentString}")
+        var step = 0
+        wv.webViewClient = object : android.webkit.WebViewClient() {
+            override fun onPageFinished(view: android.webkit.WebView, url: String) {
+                if (step != 0 || !url.contains("accounts.google.com")) return
+                step = 1
+                act.handler.postDelayed({
+                    view.evaluateJavascript(
+                        "(function(){var i=document.querySelector('#identifierId,input[type=email]');if(!i)return 'sem campo';" +
+                            "i.focus();i.value='idlebox.teste.naoexiste.48213@gmail.com';i.dispatchEvent(new Event('input',{bubbles:true}));" +
+                            "var b=document.querySelector('#identifierNext button,#identifierNext');if(b)b.click();return 'ok';})()",
+                    ) { r -> android.util.Log.i("IdleBoxTest", "google $kind preencheu $r") }
+                }, 4000)
+                act.handler.postDelayed({
+                    view.evaluateJavascript("JSON.stringify({u:location.href,t:document.body.innerText.slice(0,240)})") { r ->
+                        android.util.Log.i("IdleBoxTest", "google $kind resultado $r")
+                    }
+                }, 16000)
+            }
+        }
+        val d = android.app.Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        d.setContentView(wv)
+        d.setOnDismissListener { wv.destroy() }
+        d.show()
+        wv.loadUrl("https://accounts.google.com/ServiceLogin?hl=pt-BR")
     }
 }

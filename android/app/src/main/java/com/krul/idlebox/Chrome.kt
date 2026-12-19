@@ -19,6 +19,21 @@ object Chrome {
         .replace("; wv)", ")")
         .replace(Regex("""Version/\d+(\.\d+)* """), "")
 
+    /** Identificações pra testar no login do Google. */
+    fun loginUA(kind: String, base: String): String {
+        val chrome = ua(base)
+        val ver = Regex("""Chrome/([\d.]+)""").find(base)?.groupValues?.get(1) ?: "131.0.0.0"
+        return when (kind) {
+            "padrao" -> base
+            "firefox" -> "Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0"
+            "firefoxpc" -> "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0"
+            "edge" -> "$chrome EdgA/$ver"
+            "edgepc" -> "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$ver Safari/537.36 Edg/$ver"
+            "safari" -> "Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1"
+            else -> chrome
+        }
+    }
+
     fun apply(s: WebSettings, desktop: Boolean) {
         if (!desktop) s.userAgentString = ua(s.userAgentString)
         try {
