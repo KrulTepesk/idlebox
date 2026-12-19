@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.17",
-  "novidades": "Disfarces pro login com Google no celular: O disfarce do navegador ficou mais completo: nas páginas do Google o IdleBox não roda mais nenhum script dele (mudo, leitura da tela, vigia), e a identificação ficou igual à do Chrome do Android de verdade. Configurações > Login com Google: escolha o disfarce (Chrome do celular, Chrome do celular + ajustes, Safari do iPhone ou Firefox do celular). Se o Google disser que o navegador não é seguro, troque e tente de novo; as contas reabrem sozinhas com o disfarce novo. No PC nada mudou nesta versão.",
+  "versao": "0.7.18",
+  "novidades": "Tela cheia e jogo rodando em segundo plano: Tela cheia: botão no topo de cada conta (ou Mais > Tela cheia). O jogo ocupa a tela toda, as barras do app e do Android somem e a tela não apaga sozinha. Pra sair, toque no X do canto ou use o voltar. Quando o Android fechava a tela do app em segundo plano (pra economizar memória) ou quando você tirava o app dos recentes, as contas eram fechadas e o jogo recarregava ao voltar. Agora o jogo continua rodando e, quando você abre o app de novo, ele volta do jeito que estava, sem recarregar. No PC nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.17/IdleBox.exe",
-    "sha256": "b6ef22418301df1b735e91f89c65ae789b9d05fd3dabcfe173c5f79fd3b7f723",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.18/IdleBox.exe",
+    "sha256": "f94392bab0f0f17508aee7363a9979c3f06b7e9a360b71a2bdcc1e00345daddd",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.17/IdleBox-Instalador.exe",
-      "sha256": "1ce18de540218c663dc19002bafc687508c601cb5afac2e023cbba27358f50bc"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.18/IdleBox-Instalador.exe",
+      "sha256": "e8a9ea7a94141ab883ac2e1f3bfb38b2230e00fe2d668bb352de71e53ca1d8e7"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.17/IdleBox.apk",
-    "sha256": "8283edd49988710054563ae02470bf0d17a9db79fa6820e3f6ee8cab869634a9",
-    "versionCode": 717
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.18/IdleBox.apk",
+    "sha256": "6acfcef267eeffe374e2fa7eba21793034fd88be4e5f8cd4a5568c137bfa532f",
+    "versionCode": 718
   }
 }
