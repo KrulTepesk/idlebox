@@ -106,6 +106,7 @@ abrir --es tema neon
 sleep 2
 
 # 8b) tela cheia
+adb shell settings put secure immersive_mode_confirmations confirmed
 abrir --es view tabs
 sleep 2
 abrir --es abrir tela-cheia --el espera 500
@@ -125,6 +126,8 @@ sleep 8
 shot 52-voltou-sem-recarregar 2
 M=$(adb logcat -d -s IdleBoxTest:I | grep " marca " | sed 's/.* marca //' | sort -u)
 echo "marcas: $M"
+confere "tela fechada, 1 conta" "Android fechou a tela e a conta ficou guardada rodando"
+confere "conta cteste voltou sem recarregar" "conta voltou pra tela sem recarregar"
 if [ "$(echo "$M" | grep -c .)" = "1" ] && [ -n "$M" ] && [ "$M" != "null" ]; then echo "OK    jogo continuou rodando sem recarregar"; else echo "FALHOU jogo continuou rodando sem recarregar"; FALHAS=$((FALHAS+1)); fi
 
 echo "---- checagens"

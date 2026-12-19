@@ -269,6 +269,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
             state = null
             k.wv.onResume()
             applyMute()
+            if (act.isDebuggable()) android.util.Log.i("IdleBoxTest", "conta ${acc.id} voltou sem recarregar")
             return
         }
         val wv = WebView(MutableContextWrapper(act))

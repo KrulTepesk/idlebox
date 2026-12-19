@@ -157,6 +157,7 @@ class MainActivity : Activity() {
             // o Android fechou a tela (ou ela foi tirada dos recentes) mas o app segue vivo pelo
             // serviço: os jogos continuam rodando e voltam iguais quando o app abrir de novo
             tiles.values.forEach { it.detachToPool() }
+            if (isDebuggable()) android.util.Log.i("IdleBoxTest", "tela fechada, ${WebPool.kept.size} conta(s) guardada(s) rodando")
         } else {
             tiles.values.forEach { it.destroyWebView() }
             WebPool.clear()
