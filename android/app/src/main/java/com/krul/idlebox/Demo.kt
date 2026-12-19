@@ -69,6 +69,8 @@ object Demo {
                 "novidades" -> act.showChangelog(null)
                 "google" -> googleProbe(act, intent.getStringExtra("ua") ?: "chrome")
                 "tela-cheia" -> act.enterFull("cteste")
+                // fecha a tela do app como o Android faz (ou como tirar dos recentes); o app continua vivo
+                "fechar-tela" -> act.finish()
                 // marca a página: se o jogo não recarregar, a marca continua a mesma
                 "marca" -> act.tiles["cteste"]?.evalText("String(window.__ibxMarca=window.__ibxMarca||Date.now())") { r ->
                     android.util.Log.i("IdleBoxTest", "marca $r")

@@ -117,10 +117,8 @@ shot 51-saiu-da-tela-cheia 3
 # 8c) o Android fecha a tela do app mas o app continua vivo: o jogo não pode recarregar
 abrir --es abrir marca --el espera 300
 sleep 4
-adb shell settings put global always_finish_activities 1
-adb shell input keyevent KEYCODE_HOME
+abrir --es abrir fechar-tela --el espera 300
 sleep 10
-adb shell settings put global always_finish_activities 0
 abrir --es abrir marca --el espera 4000
 sleep 8
 shot 52-voltou-sem-recarregar 2
