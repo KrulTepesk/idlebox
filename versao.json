@@ -1,17 +1,17 @@
 {
-  "versao": "0.7.14",
-  "novidades": "Minimizado igual ao Edge: Achada a causa da tela branca/preta e do piscar: o IdleBox mandava os jogos continuarem desenhando mesmo com o app minimizado. O Windows não mostra janela minimizada, a placa de vídeo ficava esperando e o navegador achava que ela tinha travado e reiniciava. Agora, minimizado ou na bandeja, as contas param de desenhar, como uma aba minimizada no Edge, e voltam a desenhar assim que você abre o app. Os jogos continuam rodando normalmente enquanto minimizado: os timers seguem sem freio, como antes. Menos uso de placa de vídeo e de energia com o app minimizado. No Android nada mudou nesta versão.",
+  "versao": "0.7.15",
+  "novidades": "Login com Google no celular: O login com Google dava \"Esse navegador ou app pode não ser seguro\". O Google bloqueia login dentro de apps, e o navegador das contas agora se apresenta como o Chrome do celular, então o login com Google passa a funcionar. No PC nada mudou nesta versão.",
   "windows": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.14/IdleBox.exe",
-    "sha256": "f292f26e480835e74b4e5f4bdb1b352645fe93300fd8029425c26ed3e732bad2",
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.15/IdleBox.exe",
+    "sha256": "7b6b6edfb8ffe3e4e76b9b11ae5453520ac23167d904fab69ff2882d228ef416",
     "instalador": {
-      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.14/IdleBox-Instalador.exe",
-      "sha256": "03c34cf21f2582f862c1aa6eb4c72c3182748b80517b49896bfa6ea7ab8c3d44"
+      "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.15/IdleBox-Instalador.exe",
+      "sha256": "66d6acb7aadc6fca5e84e86f4ca97aa86f912c17f226ad0ca45f3c941e480bda"
     }
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.14/IdleBox.apk",
-    "sha256": "48eea9f8b0b1c8a24e26997aeb2618b02f43a74f7b5fddd5a1d8cc0e26f51e02",
-    "versionCode": 714
+    "url": "https://github.com/KrulTepesk/idlebox/releases/download/v0.7.15/IdleBox.apk",
+    "sha256": "824842b8e794a58e3e6b40d46a2e93f17f825337da388d10385047634947a293",
+    "versionCode": 715
   }
 }
