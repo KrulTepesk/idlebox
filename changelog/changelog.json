@@ -1,5 +1,27 @@
 [
   {
+    "versao": "0.7.17",
+    "data": "2026-12-19",
+    "titulo": "Disfarces pro login com Google no celular",
+    "itens": [
+      {
+        "tipo": "melhoria",
+        "onde": "android",
+        "texto": "O disfarce do navegador ficou mais completo: nas páginas do Google o IdleBox não roda mais nenhum script dele (mudo, leitura da tela, vigia), e a identificação ficou igual à do Chrome do Android de verdade."
+      },
+      {
+        "tipo": "novo",
+        "onde": "android",
+        "texto": "Configurações > Login com Google: escolha o disfarce (Chrome do celular, Chrome do celular + ajustes, Safari do iPhone ou Firefox do celular). Se o Google disser que o navegador não é seguro, troque e tente de novo; as contas reabrem sozinhas com o disfarce novo."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "No PC nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.16",
     "data": "2026-12-19",
     "titulo": "Atualização aparece mais rápido",

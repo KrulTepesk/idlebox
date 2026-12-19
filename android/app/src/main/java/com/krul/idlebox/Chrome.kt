@@ -24,7 +24,6 @@ object Chrome {
     val MODES = listOf(
         Triple("auto", "Chrome do celular", "O padrão: se apresenta como o Chrome do Android"),
         Triple("chromeplus", "Chrome do celular + ajustes", "Igual ao padrão e imita mais detalhes do Chrome nas páginas do Google"),
-        Triple("chromepc", "Chrome de computador", "Se apresenta como o Chrome do Windows (o jogo pode abrir na versão de PC)"),
         Triple("safari", "Safari do iPhone", "Se apresenta como o Safari do iPhone"),
         Triple("firefox", "Firefox do celular", "Se apresenta como o Firefox do Android"),
     )
