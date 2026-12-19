@@ -24,6 +24,8 @@ import kotlin.concurrent.thread
  */
 object Updater {
     private const val MANIFEST_URL = "https://raw.githubusercontent.com/KrulTepesk/idlebox/main/versao.json"
+    // mesmo arquivo pela API do GitHub: atualiza em até 1 min (o "raw" guarda ~5 min)
+    private const val MANIFEST_API = "https://api.github.com/repos/KrulTepesk/idlebox/contents/versao.json?ref=main"
     private const val ALLOWED_PREFIX = "https://github.com/KrulTepesk/idlebox/releases/download/"
     private val main = Handler(Looper.getMainLooper())
 
@@ -36,8 +38,9 @@ object Updater {
 
     fun currentName(ctx: Context): String = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "?"
 
-    private fun get(url: String): ByteArray {
+    private fun get(url: String, accept: String? = null): ByteArray {
         val conn = URL(url).openConnection() as HttpURLConnection
+        if (accept != null) conn.setRequestProperty("Accept", accept)
         conn.instanceFollowRedirects = true
         conn.connectTimeout = 15000
         conn.readTimeout = 60000
@@ -66,7 +69,8 @@ object Updater {
         val app = ctx.applicationContext
         thread(isDaemon = true) {
             try {
-                val json = JSONObject(String(get("$MANIFEST_URL?t=${System.currentTimeMillis() / 1000}"), Charsets.UTF_8))
+                val raw = try { get(MANIFEST_API, "application/vnd.github.raw") } catch (_: Exception) { get(MANIFEST_URL) }
+                val json = JSONObject(String(raw, Charsets.UTF_8))
                 val a = json.optJSONObject("android") ?: throw Exception("essa versão não tem APK")
                 val code = a.optLong("versionCode", 0)
                 val info = Info(

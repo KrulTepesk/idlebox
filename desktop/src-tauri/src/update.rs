@@ -7,6 +7,9 @@ use sha2::{Digest, Sha256};
 use tauri::AppHandle;
 
 const MANIFEST_URL: &str = "https://raw.githubusercontent.com/KrulTepesk/idlebox/main/versao.json";
+/// Mesmo arquivo pela API do GitHub: atualiza em até 1 min (o endereço "raw" guarda ~5 min e
+/// o GitHub passou a ignorar o parâmetro que fugia desse cache).
+const MANIFEST_API: &str = "https://api.github.com/repos/KrulTepesk/idlebox/contents/versao.json?ref=main";
 /// Só baixa de endereços do próprio repositório.
 const ALLOWED_PREFIX: &str = "https://github.com/KrulTepesk/idlebox/releases/download/";
 /// Página da versão mais nova (pra baixar na mão se a troca automática falhar).
@@ -98,9 +101,17 @@ fn parse_ver(v: &str) -> (u64, u64, u64) {
 }
 
 fn fetch_manifest() -> Result<Manifest, String> {
-    // parâmetro extra pra fugir do cache do GitHub (ele guarda o arquivo por ~5 min)
-    let url = format!("{MANIFEST_URL}?t={}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
-    ureq::get(&url)
+    // primeiro pela API (rápida); se falhar (sem internet pra ela, limite de consultas), pelo raw
+    let api = ureq::get(MANIFEST_API)
+        .header("User-Agent", "IdleBox")
+        .header("Accept", "application/vnd.github.raw")
+        .call()
+        .ok()
+        .and_then(|mut r| r.body_mut().read_json::<Manifest>().ok());
+    if let Some(m) = api {
+        return Ok(m);
+    }
+    ureq::get(MANIFEST_URL)
         .header("User-Agent", "IdleBox")
         .call()
         .map_err(|e| format!("sem conexão com o GitHub ({e})"))?

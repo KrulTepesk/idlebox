@@ -1,5 +1,22 @@
 [
   {
+    "versao": "0.7.16",
+    "data": "2026-12-19",
+    "titulo": "Atualização aparece mais rápido",
+    "itens": [
+      {
+        "tipo": "correcao",
+        "onde": "pc",
+        "texto": "Logo depois de sair uma versão nova, o IdleBox podia dizer por uns minutos que você já estava na mais nova. O GitHub passou a guardar o aviso de versão por até 5 minutos; agora o IdleBox consulta por outro caminho do GitHub, que atualiza em até 1 minuto."
+      },
+      {
+        "tipo": "correcao",
+        "onde": "android",
+        "texto": "O mesmo no celular: a atualização aparece em até 1 minuto depois de publicada."
+      }
+    ]
+  },
+  {
     "versao": "0.7.15",
     "data": "2026-12-19",
     "titulo": "Login com Google no celular",
