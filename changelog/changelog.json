@@ -1,5 +1,27 @@
 [
   {
+    "versao": "0.7.18",
+    "data": "2026-12-19",
+    "titulo": "Tela cheia e jogo rodando em segundo plano",
+    "itens": [
+      {
+        "tipo": "novo",
+        "onde": "android",
+        "texto": "Tela cheia: botão no topo de cada conta (ou Mais > Tela cheia). O jogo ocupa a tela toda, as barras do app e do Android somem e a tela não apaga sozinha. Pra sair, toque no X do canto ou use o voltar."
+      },
+      {
+        "tipo": "correcao",
+        "onde": "android",
+        "texto": "Quando o Android fechava a tela do app em segundo plano (pra economizar memória) ou quando você tirava o app dos recentes, as contas eram fechadas e o jogo recarregava ao voltar. Agora o jogo continua rodando e, quando você abre o app de novo, ele volta do jeito que estava, sem recarregar."
+      },
+      {
+        "tipo": "melhoria",
+        "onde": "pc",
+        "texto": "No PC nada mudou nesta versão."
+      }
+    ]
+  },
+  {
     "versao": "0.7.17",
     "data": "2026-12-19",
     "titulo": "Disfarces pro login com Google no celular",
