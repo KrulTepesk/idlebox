@@ -50,8 +50,16 @@ private fun hostOf(url: String): String = (Uri.parse(url).host ?: "").removePref
 
 // ============================================================ depois de cada "cutucada" na página
 
+private val uaChecked = mutableSetOf<String>()
+
 fun MainActivity.handleProbeExtras(t: Tile, res: Probe) {
     val a = t.acc
+    if (isDebuggable() && uaChecked.add(a.id)) {
+        // teste: confere se a página enxerga um Chrome comum (sem "; wv" nem marca "Android WebView")
+        t.evalText("JSON.stringify({u:navigator.userAgent,b:((navigator.userAgentData||{}).brands||[]).map(function(x){return x.brand}).join('|')})") {
+            testLog("ua $it")
+        }
+    }
     val g = Store.game(a.gameId) ?: return
     val now = System.currentTimeMillis()
     for ((name, text) in res.fields) {

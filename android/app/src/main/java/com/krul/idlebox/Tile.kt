@@ -240,6 +240,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         s.javaScriptCanOpenWindowsAutomatically = true
         s.cacheMode = WebSettings.LOAD_DEFAULT
         if (g.desktop) s.userAgentString = desktopUA(s.userAgentString)
+        Chrome.apply(s, g.desktop) // login do Google não bloqueia por ser app
         Profiles.cookies(acc.id).setAcceptThirdPartyCookies(wv, true)
         wv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         wv.setBackgroundColor(C.GAME_BG)

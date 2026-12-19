@@ -52,4 +52,15 @@ class LogicaTest {
         assertEquals("2", iniciais("Conta 2"))
         assertEquals("PR", iniciais("Principal"))
     }
+
+    @Test
+    fun userAgentSemWebView() {
+        val wv = "Mozilla/5.0 (Linux; Android 14; 23078PND5G Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36"
+        assertEquals(
+            "Mozilla/5.0 (Linux; Android 14; 23078PND5G Build/UP1A.231005.007) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.135 Mobile Safari/537.36",
+            Chrome.ua(wv),
+        )
+        val chrome = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        assertEquals(chrome, Chrome.ua(chrome))
+    }
 }

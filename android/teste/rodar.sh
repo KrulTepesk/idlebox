@@ -28,6 +28,11 @@ shot 01-neon-abas 40
 abrir --es abrir dados --el espera 300
 shot 02-dados-do-jogo 3; voltar
 
+# 2b) login do Google: a página tem que enxergar um Chrome comum
+UA=$(adb logcat -d -s IdleBoxTest:I | grep " ua " | head -1)
+echo "$UA"
+if [ -n "$UA" ] && ! echo "$UA" | grep -q "; wv" && ! echo "$UA" | grep -q "Android WebView"; then echo "OK    navegador parece Chrome (login do Google)"; else echo "FALHOU navegador parece Chrome (login do Google)"; FALHAS=$((FALHAS+1)); fi
+
 # 3) grade e os 9 visuais
 abrir --es view grid
 shot 03-neon-grade 5

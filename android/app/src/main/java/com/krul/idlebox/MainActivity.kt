@@ -839,6 +839,7 @@ class MainActivity : Activity() {
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true
         wv.settings.mediaPlaybackRequiresUserGesture = false
+        Chrome.apply(wv.settings, false)
         wv.webViewClient = android.webkit.WebViewClient()
         wv.loadUrl(l.url)
         val box = FrameLayout(this).apply { addView(wv, FrameLayout.LayoutParams(MATCH, dp(560))) }
