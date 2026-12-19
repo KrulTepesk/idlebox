@@ -51,6 +51,12 @@ class MainActivity : Activity() {
     private lateinit var updateBarSub: TextView
     private lateinit var topBar: LinearLayout
     internal var inPip = false
+    /** conta em tela cheia (null = normal) */
+    internal var fullId: String? = null
+    /** saindo de verdade (fecha as contas); senão, ao fechar a tela o jogo continua rodando */
+    internal var quitting = false
+    private lateinit var rootBox: LinearLayout
+    private lateinit var contentBox: FrameLayout
     private var updating = false
     private var updateInfo: Updater.Info? = null
     private var lastUpdateCheck = 0L
@@ -84,8 +90,12 @@ class MainActivity : Activity() {
         if (!Profiles.supported && Store.accounts.size > 1) {
             toast("Atualize o \"Android System WebView\" na Play Store pra cada conta ter login separado.")
         }
+        // contas que continuaram rodando com a tela do app fechada: voltam na hora, sem recarregar
+        val kept = Store.accounts.filter { WebPool.kept.containsKey(it.id) }
+        kept.forEach { start(it.id, persist = false) }
+        WebPool.clear() // sobrou alguma (conta apagada)? fecha
         // religa as contas que estavam ligadas, uma de cada vez
-        Store.accounts.filter { it.autostart }.forEachIndexed { i, a -> handler.postDelayed({ start(a.id, persist = false) }, i * 1200L) }
+        Store.accounts.filter { it.autostart && it !in kept }.forEachIndexed { i, a -> handler.postDelayed({ start(a.id, persist = false) }, i * 1200L) }
         if (st.selected == null) st.selected = Store.accounts.firstOrNull()?.id
         renderAll()
         lastUpdateCheck = System.currentTimeMillis() - 3_600_000L + 15_000L // primeira checagem 15 s depois de abrir
@@ -137,13 +147,21 @@ class MainActivity : Activity() {
         handler.postDelayed({ tiles.values.forEach { it.applyNarrow(it.width); it.webView?.invalidate(); it.webView?.requestLayout() } }, 250)
         handler.postDelayed({ tiles.values.forEach { it.applyNarrow(it.width) } }, 1200)
         renderUpdateBar()
+        if (fullId != null || inPip) applyChrome()
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         Store.writeNow()
-        tiles.values.forEach { it.destroyWebView() }
-        KeepAliveService.update(this, 0, false)
+        if (!quitting && tiles.values.any { it.running }) {
+            // o Android fechou a tela (ou ela foi tirada dos recentes) mas o app segue vivo pelo
+            // serviço: os jogos continuam rodando e voltam iguais quando o app abrir de novo
+            tiles.values.forEach { it.detachToPool() }
+        } else {
+            tiles.values.forEach { it.destroyWebView() }
+            WebPool.clear()
+            KeepAliveService.update(this, 0, false)
+        }
         super.onDestroy()
     }
 
@@ -161,18 +179,74 @@ class MainActivity : Activity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip = isInPictureInPictureMode
-        val vis = if (inPip) View.GONE else View.VISIBLE
-        topBar.visibility = vis
-        chipScroll.visibility = vis
-        if (inPip) updateBar.visibility = View.GONE else renderUpdateBar()
-        tileLayout.only = inPip
+        applyChrome()
+    }
+
+    // ======================================================== tela cheia
+
+    /** Mostra ou esconde as barras do app (janela flutuante e tela cheia mostram só o jogo). */
+    private fun applyChrome() {
+        val bare = inPip || fullId != null
+        for (i in 0 until rootBox.childCount) {
+            val v = rootBox.getChildAt(i)
+            if (v !== contentBox) v.visibility = if (bare) View.GONE else View.VISIBLE
+        }
+        if (!bare) renderUpdateBar()
+        tileLayout.only = bare
+        tiles.values.forEach { it.setFull(fullId == it.acc.id && !inPip) }
         renderAll()
+    }
+
+    /** Jogo na tela toda: some a barra do app, as barras do Android e a tela não apaga sozinha. */
+    fun enterFull(id: String) {
+        if (tiles[id]?.running != true) return
+        if (summaryOpen) summaryOpen = false
+        st.selected = id
+        fullId = id
+        applyChrome()
+        immersive(true)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        toast("Tela cheia: toque no X no canto ou use o voltar pra sair")
+    }
+
+    fun exitFull() {
+        if (fullId == null) return
+        fullId = null
+        applyChrome()
+        immersive(false)
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun immersive(on: Boolean) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val c = window.insetsController ?: return
+            if (on) {
+                c.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                c.hide(WindowInsets.Type.systemBars())
+            } else {
+                c.show(WindowInsets.Type.systemBars())
+            }
+        } else {
+            window.decorView.systemUiVisibility = if (on) {
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            } else {
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            }
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && fullId != null) immersive(true) // volta a esconder as barras depois de um aviso/diálogo
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         val sel = selectedId?.let { tiles[it] }
         when {
+            fullId != null -> exitFull()
             summaryOpen -> { summaryOpen = false; renderAll() }
             sel != null && !tileLayout.grid && sel.canGoBack() -> sel.goBack()
             // não fecha o app: só manda pro segundo plano e as contas continuam rodando
@@ -285,6 +359,8 @@ class MainActivity : Activity() {
 
         // ---- conteúdo
         val content = FrameLayout(this)
+        contentBox = content
+        rootBox = root
         tileLayout = TileLayout(this)
         content.addView(tileLayout, FrameLayout.LayoutParams(MATCH, MATCH))
         emptyView = LinearLayout(this).apply {
@@ -431,6 +507,7 @@ class MainActivity : Activity() {
     }
 
     fun stop(id: String) {
+        if (fullId == id) exitFull()
         val t = tiles.remove(id) ?: return
         t.destroyWebView()
         t.running = false
@@ -719,6 +796,7 @@ class MainActivity : Activity() {
     }
 
     internal fun renderUpdateBar() {
+        if (inPip || fullId != null) { updateBar.visibility = View.GONE; return }
         val info = updateInfo
         updateBar.visibility = if (info != null) View.VISIBLE else View.GONE
         if (info == null) return
@@ -771,6 +849,7 @@ class MainActivity : Activity() {
         items += "Dados do jogo" to { showGameData(a) }
         if (on) items += "Acompanhar um número da tela" to { addField(a) }
         items += "Login salvo…" to { vaultMenu(a) }
+        if (on) items += "Tela cheia" to { enterFull(a.id) }
         if (on) items += "Janela flutuante" to { enterFloating(a) }
         val idx = Store.accounts.indexOf(a)
         if (idx > 0) items += "Mover pra esquerda" to { moveAccount(a, -1) }

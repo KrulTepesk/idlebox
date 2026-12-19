@@ -105,13 +105,27 @@ shot 32-claro-config 4; voltar
 abrir --es tema neon
 sleep 2
 
-# 9) experimento: login do Google com várias identificações de navegador (só informativo)
-for ua in auto chromeplus chromepc; do
-  abrir --es abrir google --es ua "$ua" --el espera 300
-  shot "40-google-$ua" 24; voltar
-done
-echo "---- google"
-adb logcat -d -s IdleBoxTest:I | grep " google " | grep -v " ua " || true
+# 8b) tela cheia
+abrir --es view tabs
+sleep 2
+abrir --es abrir tela-cheia --el espera 500
+shot 50-tela-cheia 4
+voltar
+shot 51-saiu-da-tela-cheia 3
+
+# 8c) o Android fecha a tela do app mas o app continua vivo: o jogo não pode recarregar
+abrir --es abrir marca --el espera 300
+sleep 4
+adb shell settings put global always_finish_activities 1
+adb shell input keyevent KEYCODE_HOME
+sleep 10
+adb shell settings put global always_finish_activities 0
+abrir --es abrir marca --el espera 4000
+sleep 8
+shot 52-voltou-sem-recarregar 2
+M=$(adb logcat -d -s IdleBoxTest:I | grep " marca " | sed 's/.* marca //' | sort -u)
+echo "marcas: $M"
+if [ "$(echo "$M" | grep -c .)" = "1" ] && [ -n "$M" ] && [ "$M" != "null" ]; then echo "OK    jogo continuou rodando sem recarregar"; else echo "FALHOU jogo continuou rodando sem recarregar"; FALHAS=$((FALHAS+1)); fi
 
 echo "---- checagens"
 adb logcat -d -s IdleBoxTest:I > "$OUT/logcat-idlebox.txt"

@@ -68,6 +68,11 @@ object Demo {
                 "editar" -> Store.game("gteste")?.let { act.editGame(it) }
                 "novidades" -> act.showChangelog(null)
                 "google" -> googleProbe(act, intent.getStringExtra("ua") ?: "chrome")
+                "tela-cheia" -> act.enterFull("cteste")
+                // marca a página: se o jogo não recarregar, a marca continua a mesma
+                "marca" -> act.tiles["cteste"]?.evalText("String(window.__ibxMarca=window.__ibxMarca||Date.now())") { r ->
+                    android.util.Log.i("IdleBoxTest", "marca $r")
+                }
                 "cofre" -> a?.let { acc ->
                     Cofre.set(acc.id, "krul", "senha-de-teste")
                     act.tiles[acc.id]?.let { t -> act.fillLogin(t, submit = false, auto = false) }

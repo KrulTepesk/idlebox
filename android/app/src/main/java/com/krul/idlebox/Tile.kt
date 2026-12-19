@@ -2,6 +2,7 @@ package com.krul.idlebox
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.MutableContextWrapper
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
@@ -90,6 +91,21 @@ class Probe(
 
 /** Uma conta: cabeçalho + WebView com o perfil dela. */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
+/**
+ * Guarda os navegadores das contas quando a tela do app é fechada pelo Android (ou tirada dos
+ * recentes) mas o app continua vivo pelo serviço em primeiro plano: o jogo segue rodando e, quando
+ * o app abre de novo, o mesmo navegador volta pra tela, sem recarregar o jogo.
+ */
+object WebPool {
+    class Kept(val wv: WebView, val startedAt: Long, val lastOpt: Long)
+    val kept = HashMap<String, Kept>()
+
+    fun clear() {
+        kept.values.forEach { try { it.wv.destroy() } catch (_: Exception) { } }
+        kept.clear()
+    }
+}
+
 class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) {
     var webView: WebView? = null
         private set
@@ -121,7 +137,12 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
     private lateinit var statusDot: View
     private lateinit var muteBtn: FrameLayout
     private lateinit var optBtn: FrameLayout
+    private lateinit var fullBtn: FrameLayout
     val body = FrameLayout(act)
+    /** botãozinho pra sair da tela cheia */
+    private var exitFull: View? = null
+    var full = false
+        private set
 
     init {
         orientation = VERTICAL
@@ -161,6 +182,8 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         header.addView(muteBtn)
         optBtn = act.iconButton(R.drawable.ic_gauge, "Otimizar", sizeDp = 34, iconDp = 16) { act.optimize(this) }
         header.addView(optBtn)
+        fullBtn = act.iconButton(R.drawable.ic_focus, "Tela cheia", sizeDp = 34, iconDp = 16) { act.enterFull(acc.id) }
+        header.addView(fullBtn)
         header.addView(act.iconButton(R.drawable.ic_more, "Mais", sizeDp = 34, iconDp = 16) { act.accountMenu(acc) })
     }
 
@@ -175,6 +198,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         val tiny = w in 1 until dp(235)
         muteBtn.visibility = if (narrow) GONE else VISIBLE
         optBtn.visibility = if (narrow) GONE else VISIBLE
+        fullBtn.visibility = if (tiny) GONE else VISIBLE
         badge.visibility = if (tiny || !running) GONE else VISIBLE
     }
 
@@ -184,6 +208,22 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         body.setBackgroundColor(C.GAME_BG)
         refreshHeader()
         applyNarrow(width)
+    }
+
+    /** Tela cheia: some o cabeçalho e aparece um botãozinho discreto pra sair. */
+    fun setFull(on: Boolean) {
+        full = on
+        header.visibility = if (on) GONE else VISIBLE
+        if (on && exitFull == null) {
+            exitFull = act.iconButton(R.drawable.ic_x, "Sair da tela cheia", sizeDp = 34, iconDp = 16) { act.exitFull() }.apply {
+                alpha = 0.45f
+                background = bg(0x99000000.toInt(), 17f, context)
+            }
+        }
+        exitFull?.let { b ->
+            (b.parent as? ViewGroup)?.removeView(b)
+            if (on) body.addView(b, FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(6), dp(6), 0) })
+        }
     }
 
     fun setGridStyle(grid: Boolean) {
@@ -216,7 +256,22 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
     fun open() {
         val g = Store.game(acc.gameId) ?: return
         destroyWebView()
-        val wv = WebView(act)
+        WebPool.kept.remove(acc.id)?.let { k ->
+            // o app tinha fechado a tela mas o jogo continuou rodando: traz o mesmo navegador de volta
+            (k.wv.context as? MutableContextWrapper)?.baseContext = act
+            (k.wv.parent as? ViewGroup)?.removeView(k.wv)
+            configureClients(k.wv)
+            body.removeAllViews()
+            body.addView(k.wv, FrameLayout.LayoutParams(MATCH, MATCH))
+            webView = k.wv
+            startedAt = k.startedAt
+            lastOpt = k.lastOpt
+            state = null
+            k.wv.onResume()
+            applyMute()
+            return
+        }
+        val wv = WebView(MutableContextWrapper(act))
         Profiles.apply(wv, acc.id) // tem que ser antes de qualquer carregamento
         configure(wv, g)
         body.removeAllViews()
@@ -224,6 +279,29 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         webView = wv
         if (!shown && Store.settings.eco) wv.onPause()
         wv.loadUrl(acc.lastUrl ?: g.url)
+    }
+
+    /** A tela do app vai fechar mas o app continua: guarda o navegador rodando (o jogo não para). */
+    fun detachToPool() {
+        val wv = webView ?: return
+        webView = null
+        body.removeView(wv)
+        (wv.context as? MutableContextWrapper)?.baseContext = act.applicationContext
+        val id = acc.id
+        wv.webChromeClient = WebChromeClient()
+        wv.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                if (!Store.settings.blockAds) return null
+                val host = request.url.host ?: return null
+                return if (AdBlock.blocked(host)) AdBlock.empty else null
+            }
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                WebPool.kept.remove(id)
+                view.destroy()
+                return true
+            }
+        }
+        WebPool.kept[id] = WebPool.Kept(wv, startedAt, lastOpt)
     }
 
     private fun configure(wv: WebView, g: Game) {
@@ -247,6 +325,10 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(wv, MUTE_JS, setOf("*"))
         }
+        configureClients(wv)
+    }
+
+    private fun configureClients(wv: WebView) {
         wv.webChromeClient = WebChromeClient()
         wv.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -377,7 +459,7 @@ class TileLayout(ctx: Context) : ViewGroup(ctx) {
         for (t in tiles()) {
             val show = (grid && !only) || t.acc.id == selectedId
             t.visibility = if (show) VISIBLE else INVISIBLE
-            t.setGridStyle(grid)
+            t.setGridStyle(grid && !only)
             t.applyShown(show)
         }
         requestLayout()
