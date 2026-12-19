@@ -91,11 +91,19 @@ object Demo {
         if (kind != "padrao") Chrome.apply(s, false)
         s.userAgentString = Chrome.loginUA(kind, base)
         android.util.Log.i("IdleBoxTest", "google $kind ua ${s.userAgentString}")
+        android.util.Log.i("IdleBoxTest", "google $kind recursos semXRW=" +
+            androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST) +
+            " metadata=" + androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.USER_AGENT_METADATA) +
+            " webview=" + (androidx.webkit.WebViewCompat.getCurrentWebViewPackage(act)?.versionName ?: "?"))
         var step = 0
         wv.webViewClient = object : android.webkit.WebViewClient() {
             override fun onPageFinished(view: android.webkit.WebView, url: String) {
                 if (step != 0 || !url.contains("accounts.google.com")) return
                 step = 1
+                view.evaluateJavascript(
+                    "JSON.stringify({b:((navigator.userAgentData||{}).brands||[]).map(function(x){return x.brand+' '+x.version}).join('|')," +
+                        "chrome:typeof window.chrome,wd:navigator.webdriver,pl:navigator.plugins.length,vendor:navigator.vendor})",
+                ) { r -> android.util.Log.i("IdleBoxTest", "google $kind sinais $r") }
                 act.handler.postDelayed({
                     view.evaluateJavascript(
                         "(function(){var i=document.querySelector('#identifierId,input[type=email]');if(!i)return 'sem campo';" +
