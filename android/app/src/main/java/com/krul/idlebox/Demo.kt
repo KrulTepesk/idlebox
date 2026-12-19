@@ -88,8 +88,7 @@ object Demo {
         s.javaScriptEnabled = true
         s.domStorageEnabled = true
         val base = android.webkit.WebSettings.getDefaultUserAgent(act)
-        if (kind != "padrao") Chrome.apply(s, false)
-        s.userAgentString = Chrome.loginUA(kind, base)
+        if (kind != "padrao") Chrome.apply(wv, false, kind) else s.userAgentString = base
         android.util.Log.i("IdleBoxTest", "google $kind ua ${s.userAgentString}")
         android.util.Log.i("IdleBoxTest", "google $kind recursos semXRW=" +
             androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST) +

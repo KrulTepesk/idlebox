@@ -84,6 +84,8 @@ class Settings {
     var theme = "neon"
     var lang = "auto"
     var alertShot = true
+    /** disfarce do navegador pro login do Google (Chrome.MODES) */
+    var googleUA = "auto"
 }
 
 fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -173,6 +175,7 @@ object Store {
             settings.muteAll = s.optBoolean("muteAll")
             settings.eco = s.optBoolean("eco", true)
             settings.blockAds = s.optBoolean("blockAds", true)
+            settings.googleUA = s.optString("googleUA", "auto")
             settings.keepAwake = s.optBoolean("keepAwake")
             settings.watch = s.optBoolean("watch", true)
             settings.watchSec = s.optInt("watchSec", 30)
@@ -233,7 +236,7 @@ object Store {
         val s = settings
         o.put("settings", JSONObject().apply {
             put("view", s.view); put("selected", s.selected ?: JSONObject.NULL); put("muteAll", s.muteAll); put("eco", s.eco)
-            put("blockAds", s.blockAds); put("keepAwake", s.keepAwake); put("watch", s.watch); put("watchSec", s.watchSec)
+            put("googleUA", s.googleUA); put("blockAds", s.blockAds); put("keepAwake", s.keepAwake); put("watch", s.watch); put("watchSec", s.watchSec)
             put("dropWords", s.dropWords); put("lowMemMb", s.lowMemMb); put("alertNotify", s.alertNotify)
             put("alertEachDrop", s.alertEachDrop)
             put("discord", if (withSecrets) s.discord else ""); put("tgToken", if (withSecrets) s.tgToken else ""); put("tgChat", if (withSecrets) s.tgChat else "")

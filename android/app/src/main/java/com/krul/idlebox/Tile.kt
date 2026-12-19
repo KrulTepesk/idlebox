@@ -70,7 +70,7 @@ object AdBlock {
 }
 
 /** Script injetado no começo de cada página: permite silenciar o jogo (WebView não tem botão de mudo). */
-const val MUTE_JS = """(function(){if(window.__idlebox)return;var K=window.__idlebox={muted:false,ctx:[],media:[]};
+const val MUTE_JS = """(function(){if(window.__idlebox||/(^|\.)(google\.[a-z.]+|gstatic\.com|googleusercontent\.com)$/.test(location.hostname))return;var K=window.__idlebox={muted:false,ctx:[],media:[]};
 var AC=window.AudioContext||window.webkitAudioContext;
 if(AC){var W=function(){var c=new (Function.prototype.bind.apply(AC,[null].concat([].slice.call(arguments))))();K.ctx.push(c);if(K.muted){try{c.suspend()}catch(e){}}return c;};
 W.prototype=AC.prototype;window.AudioContext=W;window.webkitAudioContext=W;}
@@ -239,8 +239,8 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
         s.setSupportMultipleWindows(false)
         s.javaScriptCanOpenWindowsAutomatically = true
         s.cacheMode = WebSettings.LOAD_DEFAULT
-        if (g.desktop) s.userAgentString = desktopUA(s.userAgentString)
-        Chrome.apply(s, g.desktop) // login do Google não bloqueia por ser app
+        Chrome.apply(wv, g.desktop) // disfarce pro login do Google não bloquear por ser app
+        if (g.desktop && Store.settings.googleUA == "auto") s.userAgentString = desktopUA(WebSettings.getDefaultUserAgent(act))
         Profiles.cookies(acc.id).setAcceptThirdPartyCookies(wv, true)
         wv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         wv.setBackgroundColor(C.GAME_BG)
@@ -318,6 +318,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
     /** Cutuca a página: responde? tem internet? apareceu texto de queda ou gatilho? lê os dados do jogo e vê se está na tela de login. */
     fun probe(words: List<String>, triggers: List<String>, fields: List<Campo>, cb: (Probe) -> Unit) {
         val wv = webView ?: return cb(Probe(alive = false))
+        if (Chrome.isGoogle(wv.url)) return cb(Probe(alive = true)) // na página do Google não roda script nosso
         var done = false
         val timeout = Runnable { if (!done) { done = true; cb(Probe(alive = false)) } }
         handler.postDelayed(timeout, 8000)
@@ -348,6 +349,7 @@ class Tile(private val act: MainActivity, val acc: Account) : LinearLayout(act) 
 
     /** Roda um JS na página e devolve o texto (ou null se não respondeu em [timeoutMs]). */
     fun evalText(js: String, timeoutMs: Long = 5000, cb: (String?) -> Unit) {
+        if (Chrome.isGoogle(webView?.url)) return cb(null) // na página do Google não roda script nosso
         val wv = webView ?: return cb(null)
         var done = false
         val timeout = Runnable { if (!done) { done = true; cb(null) } }

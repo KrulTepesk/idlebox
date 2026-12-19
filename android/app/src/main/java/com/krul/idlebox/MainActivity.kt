@@ -1048,6 +1048,7 @@ class MainActivity : Activity() {
         var dlg: AlertDialog? = null
         val themeRow = pillButton("Visual: ${Temas.atual.nome} (trocar)", R.drawable.ic_palette) { dlg?.dismiss(); openThemes() }
         val langRow = pillButton("Idioma: ${I18n.nomeDe(st.lang)}", R.drawable.ic_news) { dlg?.dismiss(); openLang() }
+        val googleRow = pillButton("Login com Google: ${Chrome.modeName(st.googleUA)}", R.drawable.ic_key) { dlg?.dismiss(); openGoogleMode() }
         val (shotRow, shotSw) = switchRow("Mandar print da conta junto", st.alertShot, "Vale pro Discord e pro Telegram (gatilhos e quedas que precisam de você)")
         val schedRow = pillButton("Agendador (${Store.schedule.size} regra(s))", R.drawable.ic_timer) { dlg?.dismiss(); openSchedule() }
         val presetRow = pillButton("Arranjos salvos (${Store.presets.size})", R.drawable.ic_layers) { dlg?.dismiss(); openPresets() }
@@ -1061,6 +1062,8 @@ class MainActivity : Activity() {
                 section("Aparência"), gap(themeRow), gap(langRow),
                 section("Automação"), gap(schedRow), gap(presetRow),
                 section("Desempenho"), ecoRow, adsRow, muteRow, wakeRow, memBox, battery,
+                section("Login com Google"), gap(googleRow),
+                text("Se o Google disser que o navegador ou app pode não ser seguro, troque o disfarce aqui e tente de novo. Depois de entrar, pode voltar pro padrão.", 12f, C.TEXT2).apply { setPadding(0, dp(6), 0, 0) },
                 section("Vigia de queda"), watchRow, secBox, wordsBox,
                 section("Alertas"), notifRow, eachRow, shotRow, discBox, tgtBox, tgcBox, test,
                 section("Backup e ajuda"), gap(expRow), gap(impRow), gap(repRow),

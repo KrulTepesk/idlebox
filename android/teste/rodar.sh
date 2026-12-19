@@ -106,7 +106,7 @@ abrir --es tema neon
 sleep 2
 
 # 9) experimento: login do Google com várias identificações de navegador (só informativo)
-for ua in padrao chrome edge edgepc firefox firefoxpc safari; do
+for ua in auto chromeplus chromepc; do
   abrir --es abrir google --es ua "$ua" --el espera 300
   shot "40-google-$ua" 24; voltar
 done

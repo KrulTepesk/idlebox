@@ -331,6 +331,22 @@ fun MainActivity.openLang() {
         }.show()
 }
 
+/** Escolhe o disfarce do navegador pro login do Google e reabre as contas com ele. */
+fun MainActivity.openGoogleMode() {
+    val ids = Chrome.MODES.map { it.first }
+    val names = Chrome.MODES.map { "${it.second}\n${it.third}" }.toTypedArray<CharSequence>()
+    dialog().setTitle("Login com Google")
+        .setSingleChoiceItems(names, ids.indexOf(st.googleUA).coerceAtLeast(0)) { d, i ->
+            if (st.googleUA != ids[i]) {
+                st.googleUA = ids[i]
+                Store.save()
+                tiles.values.forEach { it.open() } // reabre as contas com o disfarce novo
+                toast("Login com Google: ${Chrome.MODES[i].second}")
+            }
+            d.dismiss()
+        }.show()
+}
+
 // ============================================================ agendador
 
 object Agenda {
